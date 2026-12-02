@@ -14,7 +14,31 @@ The Doppar Inertia Bridge is the server-side adapter for Inertia 3. It implement
 
 ## Installation
 
-Install the package with Composer:
+Run the frontend installer, choose React, Vue or Svelte, and answer `yes` when it asks whether you want to use Inertia. It then asks whether you want server-side rendering:
+
+```bash
+php pool frontend:install
+```
+
+The same questions are asked when you create a project with `composer create-project`, so a new application can start with Inertia without any manual step. With Inertia enabled, the installer:
+
+- Installs this package with `composer require doppar/inertia-bridge` when it is not installed yet
+- Registers `Doppar\InertiaBridge\InertiaLauncher` in the `launchers` array of `runtime/config/app.php`
+- Generates `src/Http/Middleware/HandleInertiaRequests.php` and adds it to the `web` middleware group in `src/Http/Gateway.php`
+- Adds the Inertia adapter and the `@inertiajs/vite` plugin to `package.json`
+- Writes an entry file that boots `createInertiaApp` and resolves pages from `templates/client/js/Pages`
+- Writes the root view `templates/views/app.odo.php`
+- Turns the welcome page into the `Pages/Welcome` component rendered by `WelcomeController`
+
+If the package cannot be installed, for example without network access, the installer stops before changing any file and tells you how to install it.
+
+`php pool frontend:uninstall` reverts all of it: it restores `app.php`, `Gateway.php` and `WelcomeController.php` to their previous contents and runs `composer remove doppar/inertia-bridge` when the installer was the one that added the package.
+
+> **Note:** If the installer cannot patch one of these files, for example because you changed it heavily, it prints the step for you to do by hand.
+
+### Manual setup
+
+To add Inertia to an existing frontend without the installer, install the package:
 
 ```bash
 composer require doppar/inertia-bridge
@@ -28,27 +52,7 @@ Register the launcher in `runtime/config/app.php`:
 ],
 ```
 
-Then run the frontend installer, choose React, Vue or Svelte, and answer `yes` when it asks whether you want to use Inertia:
-
-```bash
-php pool frontend:install
-```
-
-The installer then asks whether you want server-side rendering. With Inertia enabled it:
-
-- Adds the Inertia adapter and the `@inertiajs/vite` plugin to `package.json`
-- Writes an entry file that boots `createInertiaApp` and resolves pages from `templates/client/js/Pages`
-- Writes the root view `templates/views/app.odo.php`
-- Generates `src/Http/Middleware/HandleInertiaRequests.php` and adds it to the `web` middleware group in `src/Http/Gateway.php`
-- Turns the welcome page into the `Pages/Welcome` component rendered by `WelcomeController`
-
-`php pool frontend:uninstall` reverts all of it, restoring `Gateway.php` and `WelcomeController.php` to their previous contents.
-
-> **Note:** If the installer cannot patch `Gateway.php` or `WelcomeController.php`, for example because you changed them heavily, it prints the step for you to do by hand.
-
-### Manual setup
-
-To add Inertia to an existing frontend without the installer, generate the middleware:
+Generate the middleware:
 
 ```bash
 php pool inertia:middleware
