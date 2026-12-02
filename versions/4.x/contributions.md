@@ -48,6 +48,7 @@ All Doppar projects are managed via GitHub. Feel free to explore, fork, and cont
 - [Bloom](https://github.com/doppar/bloom)
 - [Insight](https://github.com/doppar/insight)
 - [Twig Bridge](https://github.com/doppar/twig-bridge)
+- [Inertia Bridge](https://github.com/doppar/inertia-bridge)
 ## Which Branch?
 When contributing to Doppar, please make sure you are targeting the correct branch for your changes:
 

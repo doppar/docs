@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.9.4
+
+_Released November 25, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.9.4)
+
+* Fix template, view, error page, config and cast bugs by [@techmahedy](https://github.com/techmahedy) in [#414](https://github.com/doppar/framework/pull/414)
+
 ## v4.9.3
 
 _Released November 24, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.9.3)
