@@ -29,10 +29,11 @@ The same questions are asked when you create a project with `composer create-pro
 - Writes an entry file that boots `createInertiaApp` and resolves pages from `templates/client/js/Pages`
 - Writes the root view `templates/views/app.odo.php`
 - Turns the welcome page into the `Pages/Welcome` component rendered by `WelcomeController`
+- Adds `INERTIA_SSR = false` to `env.toml` when you do not choose server-side rendering
 
-If the package cannot be installed, for example without network access, the installer stops before changing any file and tells you how to install it.
+If the package cannot be installed, for example without network access, the installer sets up the frontend without Inertia and tells you how to add it later.
 
-`php pool frontend:uninstall` reverts all of it: it restores `app.php`, `Gateway.php` and `WelcomeController.php` to their previous contents and runs `composer remove doppar/inertia-bridge` when the installer was the one that added the package.
+`php pool frontend:uninstall` reverts all of it: it restores `app.php`, `Gateway.php`, `WelcomeController.php` and `env.toml` to their previous contents and runs `composer remove doppar/inertia-bridge` when the installer was the one that added the package.
 
 > **Note:** If the installer cannot patch one of these files, for example because you changed it heavily, it prints the step for you to do by hand.
 
@@ -422,7 +423,7 @@ To run the bundle with another runtime, such as Bun, pass `--runtime=bun` or set
 
 SSR never takes a page down. If the SSR server is not running or a component fails to render, the page is served with client-side rendering, and the failure is logged: a warning when the server is unreachable, an error with the component and the message when a render fails.
 
-SSR is only attempted while the bundle exists, so an app that never built one makes no request to the SSR server. When the SSR server runs on another host, set `INERTIA_SSR_URL` and set `bundle` to `null` in the configuration. Set `INERTIA_SSR=false` to turn SSR off.
+SSR is only attempted while the bundle exists, so an app that never built one makes no request to the SSR server. When the SSR server runs on another host, set `INERTIA_SSR_URL` and set `bundle` to `null` in the configuration. Set `INERTIA_SSR = false` in `env.toml` to turn SSR off. The installer does this for you when you do not choose SSR, because the Vite dev server only renders pages when the `inertia()` plugin has an SSR entry.
 
 Components that render on the server cannot use `window` or `document` while rendering. Access them in effects, or in `onMounted` and `onMount` hooks.
 

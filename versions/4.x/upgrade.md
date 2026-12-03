@@ -423,3 +423,47 @@ This also fixes nested PostgreSQL paths compared to a string. `whereJson('meta',
 ### `select()` is unchanged
 
 `select()` still accepts raw expressions such as `'COUNT(*) as count'`, so never pass user input to it. The same applies to `selectRaw()`, `whereRaw()`, `orderByRaw()`, `groupByRaw()` and `DB::sql()`.
+
+## Upgrading to 4.10: Frontend Installer
+
+Doppar 4.10 adds [Inertia](/versions/4.x/doppar-inertia-bridge) to `php pool frontend:install` and removes its HTMX option. Applications that already have a frontend keep working without changes.
+
+### The HTMX option was removed
+
+`frontend:install` no longer asks whether you want HTMX, so it no longer adds `htmx.org` to `package.json` or imports it in the client bootstrap file. An application scaffolded with HTMX keeps both, and `frontend:uninstall` still removes them. To add HTMX to a new scaffold, install it yourself:
+
+```bash
+npm install htmx.org
+```
+
+Then import it in `templates/client/js/bootstrap.js` (or `bootstrap.ts`):
+
+```js
+import 'htmx.org';
+```
+
+### Installer method signatures changed
+
+This only affects applications that extend `Phaseolies\Console\Commands\FrontendInstallCommand`. The `$htmx` parameter was removed from two protected methods, and `packageJson()` gained Inertia parameters in its place:
+
+| Method | 4.9 | 4.10 |
+| --- | --- | --- |
+| `packageJson()` | `($framework, $cssStack, $typescript, $htmx)` | `($framework, $cssStack, $typescript, $inertia = false, $ssr = false)` |
+| `bootstrapFile()` | `($cssStack, $typescript, $htmx)` | `($cssStack, $typescript)` |
+
+Update overrides to the new signatures, and drop the HTMX argument from calls. A call that still passes `true` as the fourth argument of `packageJson()` now enables Inertia instead of HTMX.
+
+### Built chunks are loaded relative to the build
+
+The generated `vite.config.js` now sets `base` to `'./'` for production builds, so code-split chunks are loaded relative to the bundle that imports them. Before, they were requested from `/assets/...` and returned `404`. To fix an existing application, change `defineConfig` in `vite.config.js`:
+
+```js
+export default defineConfig(({ command }) => ({
+    base: command === 'build' ? './' : '/',
+    // ...
+}));
+```
+
+### Inertia requests are not treated as JSON requests
+
+Doppar answers AJAX and API requests with JSON, for example for validation errors and error pages. Inertia requests are sent with `X-Requested-With: XMLHttpRequest` too, but they are now excluded, because Inertia expects a redirect back on failed validation and HTML error pages. The check is available as [`$request->prefersJsonResponse()`](/versions/4.x/requests#checking-if-the-request-prefers-a-json-response).
