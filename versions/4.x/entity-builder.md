@@ -270,7 +270,14 @@ Why Use selectRaw Here?
 - You want to bind the tax rate dynamically (?) to avoid hardcoding values.
 - You’re leveraging SQL’s aggregate function (MAX()) for reporting.
 
-Bindings are passed as an array to selectRaw() and must match the number of ? placeholders in the SQL expression.
+Bindings are passed as an array to `selectRaw()`, one value for each `?` placeholder in the SQL expression, in order. A different number of values throws an `InvalidArgumentException`.
+
+Each value is written into the expression as a safely quoted SQL literal:
+- strings, including numeric strings such as `'007'`, `Stringable` objects and dates (`Y-m-d H:i:s`) become quoted strings
+- integers and floats are written as numbers, `null` as `NULL` and booleans as `TRUE` / `FALSE`
+- arrays and other objects are rejected
+
+A `?` inside a quoted string or identifier in the expression, such as `'?'`, is not a placeholder. Write `??` for a literal question mark, such as the PostgreSQL JSON `?` operator.
 
 ### whereLike()
 The `whereLike()` method provides a convenient way to perform SQL LIKE pattern matching on a column. It’s especially useful for building search filters or partial text matching queries without writing raw SQL.
@@ -334,10 +341,18 @@ db()->bucket('employee')
 
 Use `orderByRaw()` when your ordering requirements exceed the capabilities of standard Entity methods.
 
+Pass values for any `?` placeholders as the second argument. They are bound safely, after the values of the query's `where` conditions:
+```php
+db()->bucket('employee')
+    ->where('department', 'Sales')
+    ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END, name', ['active'])
+    ->get();
+```
+
 ### groupByRaw()
 The `groupByRaw()` method allows you to define a raw SQL `GROUP BY` clause in an Entity query. It’s especially useful when you need to group results by SQL functions or multiple columns that can't be easily handled using Doppar’s fluent `groupBy()` method.
 
-You pass a raw SQL string as the argument, which gives you full control over the grouping logic.
+You pass a raw SQL string as the first argument, which gives you full control over the grouping logic. Values for any `?` placeholders go in the optional second argument.
 
 Here’s an example:
 ```php
@@ -956,6 +971,14 @@ To get unique values from a column (e.g., all unique user IDs who posted):
 db()->bucket('posts')->distinct('user_id');
 ```
 
+The rest of the query is kept: conditions, joins, ordering (including `orderByRaw()`), `limit()` and `offset()`. Grouping is ignored, since `DISTINCT` already collapses the column. The values come back as a collection:
+```php
+db()->bucket('posts')
+    ->where('published', 1)
+    ->orderByRaw('user_id DESC')
+    ->distinct('user_id');
+```
+
 ### Total Sales by Category
 To aggregate sales per category by multiplying price and quantity:
 ```php
@@ -1064,6 +1087,8 @@ This will give you the response like this
     "last_page": 21
 }
 ```
+
+The page number is read from the `page` query string value. Anything that is not a positive whole number, such as `?page=abc`, `?page=0` or `?page=-1`, is treated as page 1. A page past the last one returns an empty `data` array, and `from` and `to` are `0` whenever `data` is empty.
 
 ## Display Pagination in Views
 When working with paginated data in your views, Doppar provides two convenient methods to render pagination links. These methods allow you to display navigation controls for moving between pages, ensuring a smooth user experience.
