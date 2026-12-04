@@ -35,6 +35,8 @@ If the package cannot be installed, for example without network access, the inst
 
 `php pool frontend:uninstall` reverts all of it: it restores `app.php`, `Gateway.php`, `WelcomeController.php` and `env.toml` to their previous contents and runs `composer remove doppar/inertia-bridge` when the installer was the one that added the package.
 
+Edits you make to those files after installing are kept: uninstall removes only the lines the installer added. If you changed one of those lines, uninstall leaves the file as it is, tells you where its original copy is saved, and keeps `doppar/inertia-bridge` installed until you remove the Inertia references yourself.
+
 > **Note:** If the installer cannot patch one of these files, for example because you changed it heavily, it prints the step for you to do by hand.
 
 ### Manual setup

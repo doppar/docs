@@ -109,6 +109,8 @@ If you want to remove the generated frontend scaffold later, use:
 php pool frontend:uninstall
 ```
 
+Uninstall restores the files the installer changed, but keeps any edits you made to them afterwards. Running `frontend:install --force` more than once is safe: Doppar keeps the record of your first install, so uninstall still returns the application to how it was before any of them.
+
 If you also want Doppar to remove `node_modules` during uninstall, use:
 ```bash
 php pool frontend:uninstall --clean-node-modules
