@@ -6,7 +6,6 @@ meta:
     content: Entity ORM
 ---
 
-  - [Getting Started](#getting-started)
   - [Query Using ORM](#query-using-orm)
   - [Query Binding](#query-binding)
   - [Insertion and Update](#insertion-and-update)
@@ -17,6 +16,7 @@ meta:
   - [Pagination](#pagination)
   - [Cursor Pagination](#cursor-pagination)
   - [Database Transactions](#database-transactions)
+  - [Row Locking](#row-locking)
   - [Entity Join](#entity-join)
   - [Handling Large Dataset](#handling-large-dataset)
   - [Handling Multiple Database Connection](#handling-multiple-database-connection)
@@ -85,7 +85,7 @@ You will see the response like this
 ```
 
 Available Debug Methods:
-- `->debug()` – Logs query, bindings, and execution time.
+- `->debug()` – Returns the SQL, bindings and each part of the query as an array.
 - `->explain()` – Runs SQL EXPLAIN for query analysis.
 - `->dumpSql()` – Outputs the raw SQL string.
 - `->ddSql()` – Dumps and halts with the raw SQL.
@@ -191,7 +191,7 @@ User::where('status', 'active')->toSql();
 ```
 This will output:
 ```sql
-select * from `users` where `status` = ?
+SELECT * FROM users WHERE status = ?
 ```
 Using `toSql()` helps you optimize and troubleshoot queries by giving insight into what Doppar is sending to the database under the hood.
 
@@ -202,14 +202,14 @@ Here’s a basic example:
 ```php
 User::find(1);
 ```
-In this case, Entity returns a collection of User instances corresponding to the given IDs. find() is ideal when you know the exact primary key(s) you're looking for and want a concise way to retrieve the corresponding record(s).
+In this case, Entity returns the `User` with primary key `1`, or `null` if there is none. `find()` is ideal when you know the exact primary key(s) you're looking for and want a concise way to retrieve the corresponding record(s).
 
 This is the sort version of this query
 ```php
 User::where('id', 1)->first();
 ```
 
-You can also pass multiple primary key to fetch data like this way
+You can also pass multiple primary keys. This returns a collection of the matching users:
 ```php
 User::find([1, 2, 3]);
 ```
@@ -273,7 +273,7 @@ Excludes specific columns from the `SELECT` query. This method is useful when yo
 ```php
 Post::omit('created_at', 'updated_at', 'excerpt')->get();
 ```
-In the example above, all columns will be selected except `created_at` and `updated_at`.
+In the example above, all columns will be selected except `created_at`, `updated_at` and `excerpt`.
 You can also pass an array instead of variadic arguments:
 ```php
 Post::omit(['deleted_at', 'archived_at'])->get();
@@ -345,6 +345,7 @@ Now assume
 
 ```php
 Order::query()
+    ->select('category_id')
     ->selectRaw('MAX(price * ?) AS total_with_tax', [1.08]) // Apply 8% tax
     ->selectRaw('MAX(price * ?) AS total_with_vat', [1.20]) // Apply 20% VAT
     ->where('status', true)
@@ -517,10 +518,10 @@ The whereBetween() method in Doppar lets you filter records where a column’s v
 #### Example: Filter Users by Date Range
 ```php
 User::query()
-    ->whereBetween('created_at', ['2025-02-29', '2025-04-29'])
+    ->whereBetween('created_at', ['2025-02-28', '2025-04-29'])
     ->get();
 ```
-This query will retrieve all users whose created_at timestamp falls between February 29, 2025 and April 29, 2025, inclusive.
+This query will retrieve all users whose created_at timestamp falls between February 28, 2025 and April 29, 2025, inclusive.
 
 You can use whereBetween() with any comparable column — such as prices, IDs, scores, or dates — to make your queries more expressive and efficient.
 ```php
@@ -532,7 +533,7 @@ This query retrieves all user records where the id is between 1 and 10, inclusiv
 The whereNotBetween() method allows you to filter records where a given column's value do not falls within a specified range. This is commonly used for date or numerical ranges.
 ```php
 User::query()
-    ->whereNotBetween('created_at', ['2025-02-29', '2025-04-29'])
+    ->whereNotBetween('created_at', ['2025-02-28', '2025-04-29'])
     ->get();
 ```
 
@@ -970,7 +971,7 @@ This method is useful when you need to fetch multiple related datasets from the 
 
 See the example
 ```php
-User::parallel([
+$results = User::parallel([
     'admins' => fn ($q) => $q->where('role', 'admin'),
     'users'  => fn ($q) => $q->where('role', 'editor'),
 ]);
@@ -1165,7 +1166,7 @@ Statistic::query()
 ```
 
 ### whereDateBetween()
-The `whereDateBetween()` method filters records where a date or datetime column falls between two given values (inclusive). By default, only the date part is compared. You can enable time comparison with the `$includeTime` parameter.
+The `whereDateBetween()` method filters records where a date or datetime column falls between two given values (inclusive). Only the date part is compared. To compare the time as well, use `whereDateTimeBetween()`.
 
 Between two dates (date only comparison)
 ```php
@@ -1314,17 +1315,19 @@ Example: Get each employee's department highest salary
 Employee::query()
     ->select('name', 'salary', 'department')
     ->firstLastInWindow(
-        'salary',              // Column to get value from
-        'salary DESC',         // Order salaries descending
-        'department',          // Partition by department
-        true,                  // true i.e., max salary in DESC order
+        'salary',               // Column to get value from
+        'salary',               // Order salaries ascending
+        'department',           // Partition by department
+        false,                  // false = last value, the highest salary
         'department_max_salary' // Alias
     )
     ->orderBy('salary', 'desc')
     ->get();
 ```
 
-This will return all employees, along with the maximum salary within their department as a new column called `department_max_salary`. If first was set to `false`, it would return the `minimum (or last)` based on the ordering.
+This will return all employees, along with the maximum salary within their department as a new column called `department_max_salary`. With `true` it would return the first value instead, the minimum salary.
+
+The order column must be a plain column name and is always sorted ascending. Choose `true` for the first value or `false` for the last value in that order.
 
 This is a powerful tool for windowed analytics and reporting, giving you rich insights from grouped data without breaking the row-level context.
 
@@ -1499,7 +1502,7 @@ Post::query()
         'title',
         'user.name',
         'category.name',
-        'tags.name'
+        'tags.name',
         'comments.replies.body'
     ], searchTerm: $request->search)
     ->get();
@@ -1511,7 +1514,7 @@ What is happening in the above query?
 - **user.name** – Searches the `name` column in the related `user` model.
 - **category.name** – Searches the `name` column in the related `category` model.
 - **tags.name** – Searches the `name` column in the related `tags` model.
-- **comments.reply.body** – Searches the `body` column in the `reply` model related to `comments`.
+- **comments.replies.body** – Searches the `body` column in the `replies` model related to `comments`.
 
 ## Nested conditions using callbacks
 The `where()` and `orWhere()` methods allow you to define precise filtering conditions for your queries.
@@ -1543,7 +1546,7 @@ Basic usage of `if()`
 ```php
 Post::query()
     ->if($request->has('date'), function($query) use ($request) {
-        $query->where('date', $request->has('date'));
+        $query->where('date', $request->input('date'));
     })
     ->get();
 ```
@@ -2241,13 +2244,13 @@ Now call the pagination for views
 ```
 
 ## Customize Default Pagination
-Doppar provides a Bootstrap 5 pagination view by default. However, you can also customize this view to suit your needs. To customize the pagination view, Doppar offers the publish:pagination pool command. Running this command will create two files, `jump.Odo.php` and `number.Odo.php`, inside the `templates/views/vendor/pagination` folder. These files allow you to tailor the pagination design to match your application's style.
+Doppar provides a Bootstrap 5 pagination view by default. However, you can also customize this view to suit your needs. To customize the pagination view, Doppar offers the publish:pagination pool command. Running this command will create two files, `jump.odo.php` and `number.odo.php`, inside the `templates/views/vendor/pagination` folder. These files allow you to tailor the pagination design to match your application's style.
 
 ```bash
 php pool publish:pagination
 ```
 
-Once you modify the `jump.Odo.php` and `number.Odo.php` files, the changes will immediately reflect in your pagination view. This allows you to fully customize the appearance and behavior of the pagination links to align with your application's design and requirements. Feel free to update these files as needed to create a seamless and visually consistent user experience.
+Once you modify the `jump.odo.php` and `number.odo.php` files, the changes will immediately reflect in your pagination view. This allows you to fully customize the appearance and behavior of the pagination links to align with your application's design and requirements. Feel free to update these files as needed to create a seamless and visually consistent user experience.
 
 ## Retrieving a Paginated Subset of Records
 To fetch a specific subset of records from the database—such as a “page” of users—you can use the offset and limit methods on an Entity query.
@@ -2350,7 +2353,7 @@ You can target a specific database connection. Specify which database connection
 #[Transaction(connection: 'sqlite')]
 ```
 
-If not specified, uses the default connection from `runtime/config/database.php`.
+If not specified, uses the default connection from `runtime/config/database.php`. `attempts` defaults to 1, so a failed transaction is not retried unless you set it.
 
 ### Retry Attempts
 You can also configure automatic retries for transient failures or deadlocks.
@@ -2368,14 +2371,14 @@ class OrderController extends controller
     #[Route(uri: 'orders', methods: ['POST'])]
     public function store()
     {
-        // pgsql connection + default 3 attempts
+        // pgsql connection + up to 3 attempts
     }
 
     #[Transaction(connection: 'mysql', attempts: 3)]
     #[Route(uri: 'orders/{id}', methods: ['PUT'])]
     public function update()
     {
-        // mysql connection + default 3 attempts
+        // mysql connection + up to 3 attempts
     }
 }
 ```
@@ -2386,10 +2389,10 @@ while retaining the ability to fine-tune individual operations for different use
 ### Using `DB::transaction()` for Simplicity
 The DB::transaction() method automatically handles committing the transaction if no exception occurs and rolls it back if an exception is thrown.
 ```php
-use Phaseolies\Support\Facades\DB
+use Phaseolies\Support\Facades\DB;
 
-DB::transaction(function () {
-    $user = User::create($request->all());
+DB::transaction(function () use ($request) {
+    $user = User::create($request->only(['name', 'email']));
     $post = Post::create([
         'user_id' => $user->id, 
         'title' => 'War is started'
@@ -2428,6 +2431,45 @@ Will attempt up to 3 times before throwing an exception. This approach helps mit
 
 Using transactions properly ensures database consistency and prevents data corruption due to incomplete operations. Doppar provides flexible methods for handling transactions, allowing both automatic and manual control based on the use case.
 
+<a name="row-locking"></a>
+
+## Row Locking
+When two requests read the same rows and then write them back, one can overwrite the other. Row locks prevent that: they keep other transactions away from the selected rows until your transaction commits or rolls back.
+
+- `hold()` locks the rows for update. Other transactions can still read them, but cannot change them or lock them, and wait until you finish. Use it when you read rows in order to change them.
+- `freeze()` locks the rows against changes. Other transactions can still read and `freeze()` them, but cannot change them or `hold()` them. Use it when the rows must stay as they are while you work with them, without changing them yourself.
+
+```php
+use Phaseolies\Support\Facades\DB;
+
+DB::transaction(function () {
+    $account = Account::where('id', 1)->hold()->first();
+
+    $account->balance -= 100;
+    $account->save();
+});
+
+DB::transaction(function () {
+    $order = Order::where('id', 7)->freeze()->first();
+
+    // The order cannot change until this transaction ends
+});
+```
+
+A lock lasts until the transaction ends. Outside a transaction each query commits on its own, so the lock is released as soon as the query finishes. Always call `hold()` and `freeze()` inside `DB::transaction()` or between `DB::beginTransaction()` and `DB::commit()`.
+
+The lock clause is added after `LIMIT` and `OFFSET`, and depends on the driver:
+
+| Driver | `hold()` | `freeze()` |
+|---|---|---|
+| MySQL / MariaDB | `FOR UPDATE` | `LOCK IN SHARE MODE` |
+| PostgreSQL | `FOR UPDATE` | `FOR SHARE` |
+| SQLite | none | none |
+
+SQLite has no row locks: a write transaction locks the whole database, so both methods add nothing there.
+
+Calling both methods keeps the last one. `paginate()` counts the total without the lock and locks only the rows of the page. Other aggregates such as `count()` and `sum()` keep the lock: MySQL locks the rows they read, while PostgreSQL rejects a lock combined with an aggregate, `GROUP BY` or `DISTINCT`.
+
 <a name="entity-join"></a>
 
 ## Entity Join
@@ -2442,7 +2484,7 @@ $users = User::query()
     ->get();
 ```
 
-This will return a dataset containing user data which has at least one post.
+This returns one row per post, with the post's columns and the name of its author. Users without posts are left out.
 
 ### Specifying Join Type
 By default, Doppar performs an `INNER JOIN`. You can specify the type of join you want by passing the join type as an argument:

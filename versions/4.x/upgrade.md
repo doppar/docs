@@ -21,6 +21,7 @@ meta:
   - [Checklist](#checklist)
   - [Upgrading Within 4.9: Request and Response Changes](#upgrading-within-4x-request-and-response-changes)
   - [Upgrading Within 4.9: Query Builder Input Validation](#upgrading-within-4-9-query-builder-input-validation)
+  - [Upgrading to 4.10: Database Facade](#upgrading-to-4-10-database-facade)
 
 ## Upgrade Guide
 
@@ -467,3 +468,26 @@ export default defineConfig(({ command }) => ({
 ### Inertia requests are not treated as JSON requests
 
 Doppar answers AJAX and API requests with JSON, for example for validation errors and error pages. Inertia requests are sent with `X-Requested-With: XMLHttpRequest` too, but they are now excluded, because Inertia expects a redirect back on failed validation and HTML error pages. The check is available as [`$request->prefersJsonResponse()`](/versions/4.x/requests#checking-if-the-request-prefers-a-json-response).
+
+## Upgrading to 4.10: Database Facade
+
+### `DB::query()` always returns a list of rows
+
+When exactly one row matched, `DB::query()` used to return that row itself, so `DB::query(...)->name` worked, but looping over the result walked the columns of the row. It now always returns a collection of rows, whatever the number of rows. Read a single row with `first()`:
+
+```php
+$user = DB::query('SELECT * FROM users WHERE id = ?', [1])->first();
+
+$user['name'];
+```
+
+`first()` returns `null` when no row matches. Code that already loops over the result, or calls `map()`, `count()` and other collection methods on it, now behaves the same for one row as for many.
+
+### `getConnection()` and `view()` use the chosen connection
+
+`DB::connection('reporting')->getConnection()` and `DB::connection('reporting')->view(...)` used to run on the default connection. They now use the chosen connection, like every other `DB` method. Both are now instance methods, so a direct static call such as `Database::view('vw_users')` fails. Call them through the facade or the `db()` helper:
+
+```php
+DB::view('vw_users');
+db()->connection('reporting')->getConnection();
+```

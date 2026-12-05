@@ -13,6 +13,7 @@ meta:
   - [Transform Entity Collection](#transform-entity-collection)
   - [Pagination](#pagination)
   - [Database Transactions](#database-transactions)
+  - [Row Locking](#row-locking)
   - [Entity Join](#entity-join)
   - [DB Query](#db-query)
   - [Handling Multiple Database Connection](#handling-multiple-database-connection)
@@ -129,7 +130,7 @@ db()->bucket('users')->where('status', 'active')->toSql();
 ```
 This will output:
 ```sql
-select * from `users` where `status` = ?
+SELECT * FROM users WHERE status = ?
 ```
 Using `toSql()` helps you optimize and troubleshoot queries by giving insight into what Doppar is sending to the database under the hood.
 
@@ -193,7 +194,7 @@ db()->bucket('post')
     ->omit('created_at', 'updated_at', 'excerpt')
     ->get();
 ```
-In the example above, all columns will be selected `except`, `created_at` and `updated_at`.
+In the example above, all columns will be selected except `created_at`, `updated_at` and `excerpt`.
 
 You can also pass an array instead of variadic arguments:
 ```php
@@ -209,7 +210,7 @@ The `selectRaw()` method in Doppar's query builder provides a powerful way to in
 You can use `selectRaw()` to write a custom SQL expression directly in the SELECT clause. For example, to count the total number of orders:
 
 ```php
-db()->bucket('order')
+$total = db()->bucket('orders')
     ->selectRaw('COUNT(*) as order_count')
     ->first();
 
@@ -223,7 +224,7 @@ SELECT COUNT(*) as order_count FROM orders;
 ### Chaining Multiple selectRaw() Calls
 You can chain multiple `selectRaw()` calls to build a SELECT clause that includes several raw expressions. Each call adds to the final SQL:
 ```php
-db()->bucket('order')
+db()->bucket('orders')
     ->selectRaw('SUM(price) as total_sales')
     ->selectRaw('AVG(quantity) as average_quantity')
     ->selectRaw('MAX(price) as highest_price')
@@ -250,7 +251,8 @@ Now assume
 "For each product category, what's the highest order value including tax and VAT, from completed orders?"
 
 ```php
-db()->bucket('product')
+db()->bucket('orders')
+    ->select('category_id')
     ->selectRaw('MAX(price * ?) AS total_with_tax', [1.08]) // Apply 8% tax
     ->selectRaw('MAX(price * ?) AS total_with_vat', [1.20]) // Apply 20% VAT
     ->where('status', true)
@@ -336,7 +338,7 @@ Here’s an example:
 ```php
 db()->bucket('employee')
     ->orderByRaw('salary DESC, name ASC')
-    ->get()
+    ->get();
 ```
 
 Use `orderByRaw()` when your ordering requirements exceed the capabilities of standard Entity methods.
@@ -396,10 +398,10 @@ The `whereBetween()` method in Doppar lets you filter records where a column’s
 #### Example: Filter Users by Date Range
 ```php
 db()->bucket('users')
-    ->whereBetween('created_at', ['2025-02-29', '2025-04-29'])
+    ->whereBetween('created_at', ['2025-02-28', '2025-04-29'])
     ->get();
 ```
-This query will retrieve all users whose created_at timestamp falls between February 29, 2025 and April 29, 2025, inclusive.
+This query will retrieve all users whose created_at timestamp falls between February 28, 2025 and April 29, 2025, inclusive.
 
 You can use `whereBetween()` with any comparable column — such as prices, IDs, scores, or dates — to make your queries more expressive and efficient.
 ```php
@@ -411,7 +413,7 @@ This query retrieves all user records where the id is between 1 and 10, inclusiv
 The whereNotBetween() method allows you to filter records where a given column's value do not falls within a specified range. This is commonly used for date or numerical ranges.
 ```php
 db()->bucket('users')
-    ->whereNotBetween('created_at', ['2025-02-29', '2025-04-29'])
+    ->whereNotBetween('created_at', ['2025-02-28', '2025-04-29'])
     ->get();
 ```
 
@@ -446,7 +448,7 @@ db()->bucket('users')
     ->whereNull('created_at')
     ->get();
 ```
-This query retrieves all posts where the created_at field is NULL, which might indicate drafts or records that haven't been finalized yet.
+This query retrieves all users where the created_at field is NULL, which might indicate records that haven't been finalized yet.
 
 ### whereNotNull()
 Conversely, `whereNotNull()` filters records where a given column does contain a value. It's ideal for fetching entries that are already completed or published.
@@ -596,7 +598,7 @@ db()->bucket('order')
 ### whereYesterday()
 The `whereYesterday()` method filters records where the date part of a column matches yesterday’s date.
 
-Records from last year
+Records from yesterday
 ```php
 db()->bucket('statistics')
     ->whereYesterday('recorded_at')
@@ -644,7 +646,7 @@ db()->bucket('statistics')
 ```
 
 ### whereDateBetween()
-The `whereDateBetween()` method filters records where a date or datetime column falls between two given values (inclusive). By default, only the date part is compared. You can enable time comparison with the `$includeTime` parameter.
+The `whereDateBetween()` method filters records where a date or datetime column falls between two given values (inclusive). Only the date part is compared. To compare the time as well, use `whereDateTimeBetween()`.
 
 Between two dates (date only comparison)
 ```php
@@ -716,7 +718,7 @@ Basic usage of `if()`
 ```php
 db()->bucket('post')
     ->if($request->has('date'), function($query) use ($request) {
-        $query->where('date', $request->has('date'));
+        $query->where('date', $request->input('date'));
     })
     ->get();
 ```
@@ -795,8 +797,6 @@ db()->bucket('users')
 ```
 
 This inserts a new row into the users table with the specified name and email. The `insert()` method takes care of generating and executing the appropriate SQL insert query behind the scenes, making data insertion clean and intuitive.
-
-This is particularly useful when you need to ensure a record exists without accidentally updating existing data.
 
 ### Batch Insert
 The `insertMany()` method allows you to insert multiple rows into a table efficiently — typically in a single query or in chunks (to avoid hitting database parameter limits).
@@ -996,7 +996,8 @@ Use the `map()` method to transform each item in a collection. This is especiall
 
 Example: Return Only the name of Each User
 ```php
-User::all()
+db()->bucket('users')
+    ->get()
     ->map(function ($item) {
         return [
             'name' => $item['name']
@@ -1109,20 +1110,20 @@ Now call the pagination for views
 #endforeach
 
 <!-- "Previous" and "Next" buttons, along with page numbers. -->
-[!! paginator($data)->links() !!]
+[[! paginator($data)->links() !]]
 
 <!-- "Previous" and "Next" buttons, along with page jump options. -->
-[!! paginator($data)->linkWithJumps() !!]
+[[! paginator($data)->linkWithJumps() !]]
 ```
 
 ## Customize Default Pagination
-Doppar provides a Bootstrap 5 pagination view by default. However, you can also customize this view to suit your needs. To customize the pagination view, Doppar offers the publish:pagination pool command. Running this command will create two files, `jump.Odo.php` and `number.Odo.php`, inside the `templates/views/vendor/pagination` folder. These files allow you to tailor the pagination design to match your application's style.
+Doppar provides a Bootstrap 5 pagination view by default. However, you can also customize this view to suit your needs. To customize the pagination view, Doppar offers the publish:pagination pool command. Running this command will create two files, `jump.odo.php` and `number.odo.php`, inside the `templates/views/vendor/pagination` folder. These files allow you to tailor the pagination design to match your application's style.
 
 ```bash
 php pool publish:pagination
 ```
 
-Once you modify the `jump.Odo.php` and `number.Odo.php` files, the changes will immediately reflect in your pagination view. This allows you to fully customize the appearance and behavior of the pagination links to align with your application's design and requirements. Feel free to update these files as needed to create a seamless and visually consistent user experience.
+Once you modify the `jump.odo.php` and `number.odo.php` files, the changes will immediately reflect in your pagination view. This allows you to fully customize the appearance and behavior of the pagination links to align with your application's design and requirements. Feel free to update these files as needed to create a seamless and visually consistent user experience.
 
 ## Retrieving a Paginated Subset of Records
 To fetch a specific subset of records from the database—such as a “page” of users—you can use the offset and limit methods on an Entity query.
@@ -1166,7 +1167,7 @@ You can target a specific database connection. Specify which database connection
 #[Transaction(connection: 'sqlite')]
 ```
 
-If not specified, uses the default connection from `runtime/config/database.php`.
+If not specified, uses the default connection from `runtime/config/database.php`. `attempts` defaults to 1, so a failed transaction is not retried unless you set it.
 
 ### Retry Attempts
 You can also configure automatic retries for transient failures or deadlocks.
@@ -1184,14 +1185,14 @@ class OrderController extends controller
     #[Route(uri: 'orders', methods: ['POST'])]
     public function store()
     {
-        // pgsql connection + default 3 attempts
+        // pgsql connection + up to 3 attempts
     }
 
     #[Transaction(connection: 'mysql', attempts: 3)]
     #[Route(uri: 'orders/{id}', methods: ['PUT'])]
     public function update()
     {
-        // mysql connection + default 3 attempts
+        // mysql connection + up to 3 attempts
     }
 }
 ```
@@ -1202,7 +1203,7 @@ while retaining the ability to fine-tune individual operations for different use
 ### Using `DB::transaction()` for Simplicity
 The `DB::transaction()` method automatically handles committing the transaction if no exception occurs and rolls it back if an exception is thrown.
 ```php
-use Phaseolies\Support\Facades\DB
+use Phaseolies\Support\Facades\DB;
 
 DB::transaction(function () {
     //
@@ -1249,6 +1250,43 @@ Will attempt up to 3 times before throwing an exception. This approach helps mit
 
 Using transactions properly ensures database consistency and prevents data corruption due to incomplete operations. Doppar provides flexible methods for handling transactions, allowing both automatic and manual control based on the use case.
 
+<a name="row-locking"></a>
+
+## Row Locking
+When two requests read the same rows and then write them back, one can overwrite the other. Row locks prevent that: they keep other transactions away from the selected rows until your transaction commits or rolls back.
+
+- `hold()` locks the rows for update. Other transactions can still read them, but cannot change them or lock them, and wait until you finish. Use it when you read rows in order to change them.
+- `freeze()` locks the rows against changes. Other transactions can still read and `freeze()` them, but cannot change them or `hold()` them. Use it when the rows must stay as they are while you work with them, without changing them yourself.
+
+```php
+use Phaseolies\Support\Facades\DB;
+
+DB::transaction(function () {
+    $account = db()->bucket('accounts')->where('id', 1)->hold()->first();
+
+    db()->bucket('accounts')
+        ->where('id', 1)
+        ->update(['balance' => $account->balance - 100]);
+});
+
+DB::transaction(function () {
+    $order = db()->bucket('orders')->where('id', 7)->freeze()->first();
+});
+```
+The order cannot change until this transaction ends. A lock lasts until the transaction ends. Outside a transaction each query commits on its own, so the lock is released as soon as the query finishes. Always call `hold()` and `freeze()` inside `DB::transaction()` or between `DB::beginTransaction()` and `DB::commit()`.
+
+The lock clause is added after `LIMIT` and `OFFSET`, and depends on the driver:
+
+| Driver | `hold()` | `freeze()` |
+|---|---|---|
+| MySQL / MariaDB | `FOR UPDATE` | `LOCK IN SHARE MODE` |
+| PostgreSQL | `FOR UPDATE` | `FOR SHARE` |
+| SQLite | none | none |
+
+SQLite has no row locks: a write transaction locks the whole database, so both methods add nothing there.
+
+Calling both methods keeps the last one. `paginate()` counts the total without the lock and locks only the rows of the page. Other aggregates such as `count()` and `sum()` keep the lock: MySQL locks the rows they read, while PostgreSQL rejects a lock combined with an aggregate, `GROUP BY` or `DISTINCT`.
+
 <a name="entity-join"></a>
 
 ## Entity Join
@@ -1263,7 +1301,7 @@ db()->bucket('post')
     ->get();
 ```
 
-This will return a dataset containing user data which has at least one post.
+This returns one row per post, with the post's columns and the name of its author. Posts without a matching user are left out.
 
 ### Specifying Join Type
 By default, Doppar performs an `INNER JOIN`. You can specify the type of join you want by passing the join type as an argument:
@@ -1314,20 +1352,20 @@ Whether you're running raw queries, managing transactions, executing stored proc
 | Get raw PDO connection | `DB::getConnection()`         | Returns the underlying PDO object                   |
 
 ### Querying the Database with query()
-The `query()` method provided by Doppar enables you to execute raw SQL statements with parameter binding to ensure safe and secure queries. This method returns a `\Phaseolies\Support\Collection` giving you full control over result handling.
+The `query()` method provided by Doppar enables you to execute raw SQL statements with parameter binding to ensure safe and secure queries. It always returns a `\Phaseolies\Support\Collection` of rows, each row an associative array, even when only one row matches.
 
 The following example demonstrates how to execute a parameterized SQL query and retrieve the first matching row as an associative array:
 ```php
-use Phaseolies\Support\Facades\DB
+use Phaseolies\Support\Facades\DB;
 
-$user = DB::query("SELECT * FROM users WHERE name = ?", ['Aliba']);
+$user = DB::query("SELECT * FROM users WHERE name = ?", ['Aliba'])->first();
 
-$user->name;
+$user['name'];
 ```
-This will return the first row where the name column matches "Kasper Snider", or null if no such row exists.
+`first()` returns the first row, or `null` when nothing matches.
 
 #### Get All Rows
-In this example, all rows from the `users` table are retrieved and stored in the `$users` collection. If there are no matching rows, an empty array will be returned.
+In this example, all rows from the `users` table are retrieved and stored in the `$users` collection. If there are no matching rows, the collection is empty.
 ```php
 $users = DB::query("SELECT * FROM users");
 ```
@@ -1430,7 +1468,7 @@ DB::query("CALL get_multiple_results");
 // are NOT available. Instead, you'll get the raw query result.
 ```
 
-> The `DB::procedure()` method is available only for MySQ
+> The `DB::procedure()` method is available only for MySQL.
 
 #### Executing View
 Doppar makes it easy to query database views using the `view()` method. A view behaves like a virtual table and can be queried just like a regular table, often used to simplify complex joins or aggregations.
@@ -1467,22 +1505,16 @@ This is equivalent to:
 SELECT * FROM vw_user_locations  WHERE state = 'New York' AND account_type = 'premium'
 ``` 
 
-### View with Parameter Binding
-You can also pass params with where condition as follows. Let's see the example of using parameter binding for security
+### View Conditions and Parameter Binding
+Every value in the conditions array is bound as a query parameter, so it is safe to pass user input. Conditions are always equality checks joined with `AND`, and the view and column names must be plain identifiers. For any other comparison, query the view with `DB::query()`:
 ```php
-$recentOrders = DB::view(
-    'vw_recent_orders',
-    ['status' => 'completed'],
-    [':min_amount' => 100] // Additional parameters
+$recentOrders = DB::query(
+    "SELECT * FROM vw_recent_orders WHERE status = ? AND amount > ?",
+    ['completed', 100]
 );
 ```
 
-This is equivalent to:
-```sql
-SELECT * FROM vw_recent_orders WHERE status = 'completed' AND amount > :min_amount
-```
-
-### Summery
+### Summary
 | Feature           | Method                         | Purpose                                      |
 | ----------------- | ------------------------------ | -------------------------------------------- |
 | Raw Queries       | `query()`                      | Run SELECT statements with parameter binding |
