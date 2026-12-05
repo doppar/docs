@@ -395,7 +395,7 @@ db()->bucket('users')->orWhereIn('id', [1, 2, 4])->get();
 ### whereBetween()
 The `whereBetween()` method in Doppar lets you filter records where a column’s value falls within a specified range. It’s particularly useful for working with numeric values or date/time columns, such as filtering records created within a certain time frame.
 
-#### Example: Filter Users by Date Range
+Filter Users by Date Range
 ```php
 db()->bucket('users')
     ->whereBetween('created_at', ['2025-02-28', '2025-04-29'])
