@@ -69,7 +69,7 @@ $.ajaxSetup({
 ```
 
 ## The XSRF-TOKEN Cookie
-Besides checking the `_token` input and the `X-CSRF-TOKEN` header, Doppar sends the token in an `XSRF-TOKEN` cookie, which libraries such as axios read and send back as a header automatically.
+Besides checking the `_token` input and the `X-CSRF-TOKEN` header, Doppar sends the token in an `XSRF-TOKEN` cookie. Libraries such as axios and [Inertia](/versions/4.x/doppar-inertia-bridge) read it and send it back in the `X-XSRF-TOKEN` header automatically, which Doppar also accepts.
 
 The cookie is only sent once a token exists. A page that renders a form, or calls `csrf_token()`, creates it. Doppar does not create the token just to hand it out, because that would make every anonymous visit, crawler hits included, worth a stored session.
 

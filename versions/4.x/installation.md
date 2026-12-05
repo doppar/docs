@@ -75,9 +75,10 @@ The installer can prepare:
 - `React`, `Vue`, `Svelte`, or `Vanilla JavaScript`
 - `Tailwind`, `Bootstrap`, or no CSS framework
 - Optional `TypeScript`
+- Optional [Inertia](/versions/4.x/doppar-inertia-bridge) with server-side rendering, for `React`, `Vue` and `Svelte`
 - Odo layout integration
 - Vite configuration and production build output
-- A ready-to-use `resources/client` directory
+- A ready-to-use `templates/client` directory
 
 If you answer `no`, Doppar skips the frontend scaffolding and keeps the default server-rendered welcome flow intact.
 
@@ -107,6 +108,8 @@ If you want to remove the generated frontend scaffold later, use:
 ```bash
 php pool frontend:uninstall
 ```
+
+Uninstall restores the files the installer changed, but keeps any edits you made to them afterwards. Running `frontend:install --force` more than once is safe: Doppar keeps the record of your first install, so uninstall still returns the application to how it was before any of them.
 
 If you also want Doppar to remove `node_modules` during uninstall, use:
 ```bash

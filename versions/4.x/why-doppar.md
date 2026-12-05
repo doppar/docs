@@ -238,7 +238,7 @@ Doppar ships with a first-class frontend workflow built directly into the framew
 
 Instead of forcing you to stitch together build tools, entry files, layout integration, and deployment output by hand, Doppar handles the boilerplate for you. Your server-rendered foundation stays intact, while modern client-side interfaces layer in cleanly on top.
 
-With `php pool frontend:install`, you can choose your preferred frontend stack, CSS setup, and TypeScript support, then let Doppar generate the structure, config, and integration automatically. The result is a frontend-ready PHP framework that feels cohesive from the first render to the final build.
+With `php pool frontend:install`, you can choose your preferred frontend stack, CSS setup, TypeScript support, and [Inertia](/versions/4.x/doppar-inertia-bridge) with server-side rendering for single-page apps, then let Doppar generate the structure, config, and integration automatically. The result is a frontend-ready PHP framework that feels cohesive from the first render to the final build.
 
 ## Dual-Mode Task Scheduling
 Doppar provides a powerful dual-mode scheduling engine that lets you run tasks the way your application needs — either through traditional cron or a real-time daemon loop. This flexibility makes Doppar suitable for everything from standard automation to high-frequency, second-based operations.

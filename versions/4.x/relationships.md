@@ -877,6 +877,17 @@ Retrieve all posts that has no comments:
 Post::query()->absent('comments')->get();
 ```
 
+Pass a callback to look only for related records that match its conditions. Retrieve all users that have no published posts, including users with no posts at all:
+```php
+User::query()
+    ->absent('posts', function ($query) {
+        $query->where('published', true);
+    })
+    ->get();
+```
+
+The callback works the same way on nested relationships such as `absent('posts.comments', ...)`, and on `orAbsent()` and `ifNotExists()`.
+
 You can also use orAbsent() like this way.
 ```php
 User::query()

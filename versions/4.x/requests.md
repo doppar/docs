@@ -848,6 +848,18 @@ This method checks whether the request was made via an AJAX call (usually identi
 $request->isAjax();
 ```
 
+#### Checking if the Request is from Inertia
+This method checks whether the request was made by [Inertia](/versions/4.x/doppar-inertia-bridge) (identified by the `X-Inertia` header).
+```php
+$request->isInertia();
+```
+
+#### Checking if the Request prefers a JSON Response
+Doppar answers AJAX and API requests with JSON, for example for validation errors and error pages. This method tells whether the request is one of them. Inertia requests are sent with `X-Requested-With: XMLHttpRequest`, but they expect redirects and HTML error pages, so they are excluded.
+```php
+$request->prefersJsonResponse();
+```
+
 #### Checking if the Request is Secure (HTTPS)
 Use this method to verify if the request was made over a secure `HTTPS` connection.
 ```php
