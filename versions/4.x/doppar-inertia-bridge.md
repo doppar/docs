@@ -8,9 +8,9 @@ meta:
 
 ## Inertia Bridge
 
-[Inertia.js](https://inertiajs.com) lets you build a single-page React, Vue or Svelte app while keeping routing, controllers, validation and authorization on the server. There is no client-side router and no API to build. A controller returns a page component and its props instead of an Odo view, and Inertia swaps pages in the browser without full reloads.
+The Doppar Inertia Bridge is the server-side adapter for Inertia 3. It implements the full protocol like partial reloads, deferred, optional, merge and once props, validation errors, flash data, asset versioning, history encryption and server-side rendering (SSR).
 
-The Doppar Inertia Bridge is the server-side adapter for Inertia 3. It implements the full protocol: partial reloads, deferred, optional, merge and once props, validation errors, flash data, asset versioning, history encryption and server-side rendering (SSR).
+[Inertia.js](https://inertiajs.com) lets you build a single-page React, Vue or Svelte app while keeping routing, controllers, validation and authorization on the server. There is no client-side router and no API to build. A controller returns a page component and its props instead of an Odo view, and Inertia swaps pages in the browser without full reloads.
 
 ## Installation
 
@@ -20,26 +20,16 @@ Run the frontend installer, choose React, Vue or Svelte, and answer `yes` when i
 php pool frontend:install
 ```
 
-The same questions are asked when you create a project with `composer create-project`, so a new application can start with Inertia without any manual step. With Inertia enabled, the installer:
-
-- Installs this package with `composer require doppar/inertia-bridge` when it is not installed yet
-- Registers `Doppar\InertiaBridge\InertiaLauncher` in the `launchers` array of `runtime/config/app.php`
-- Generates `src/Http/Middleware/HandleInertiaRequests.php` and adds it to the `web` middleware group in `src/Http/Gateway.php`
-- Adds the Inertia adapter and the `@inertiajs/vite` plugin to `package.json`
-- Writes an entry file that boots `createInertiaApp` and resolves pages from `templates/client/js/Pages`
-- Writes the root view `templates/views/app.odo.php`
-- Turns the welcome page into the `Pages/Welcome` component rendered by `WelcomeController`
-- Adds `INERTIA_SSR = false` to `env.toml` when you do not choose server-side rendering
+The same questions are asked when you create a project with `composer create-project`, so a new application can start with Inertia without any manual step. Adds `INERTIA_SSR = false` to `env.toml` when you do not choose server-side rendering
 
 If the package cannot be installed, for example without network access, the installer sets up the frontend without Inertia and tells you how to add it later.
 
-`php pool frontend:uninstall` reverts all of it: it restores `app.php`, `Gateway.php`, `WelcomeController.php` and `env.toml` to their previous contents and runs `composer remove doppar/inertia-bridge` when the installer was the one that added the package.
+## Uninstallation
+Run `php pool frontend:uninstall` and it will revert all of it: it restores `app.php`, `Gateway.php`, `WelcomeController.php` and `env.toml` to their previous contents and runs `composer remove doppar/inertia-bridge` when the installer was the one that added the package.
 
 Edits you make to those files after installing are kept: uninstall removes only the lines the installer added. If you changed one of those lines, uninstall leaves the file as it is, tells you where its original copy is saved, and keeps `doppar/inertia-bridge` installed until you remove the Inertia references yourself.
 
-> **Note:** If the installer cannot patch one of these files, for example because you changed it heavily, it prints the step for you to do by hand.
-
-### Manual setup
+## Manual setup
 
 To add Inertia to an existing frontend without the installer, install the package:
 
@@ -54,6 +44,27 @@ Register the launcher in `runtime/config/app.php`:
     Doppar\InertiaBridge\InertiaLauncher::class,
 ],
 ```
+
+## Configuration
+The Inertia Bridge configuration allows you to customize how Inertia integrates with your Doppar application. You can configure the root view, enable server-side rendering (SSR), specify the SSR server address and runtime, and control page history encryption.
+
+To change the defaults, publish the configuration file to `runtime/config/inertia.php`:
+
+```bash
+php pool vendor:publish --launcher="Doppar\InertiaBridge\InertiaLauncher"
+```
+
+Now you can update the options according to your application's requirements
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `root_view` | `app` | The Odo view rendered on full page visits |
+| `ssr.enabled` | `INERTIA_SSR`, `true` | Render pages on the server |
+| `ssr.url` | `INERTIA_SSR_URL`, `http://127.0.0.1:13714` | The SSR server address |
+| `ssr.bundle` | `storage/framework/ssr/main.js` | The SSR bundle. SSR is attempted while it exists. `null` always attempts it |
+| `ssr.runtime` | `INERTIA_SSR_RUNTIME`, `node` | The runtime `inertia:start-ssr` runs the bundle with |
+| `ssr.timeout` | `5` | Seconds to wait for a render before falling back to the client |
+| `history.encrypt` | `INERTIA_ENCRYPT_HISTORY`, `false` | Encrypt the history state of every page |
 
 Generate the middleware:
 
@@ -92,12 +103,6 @@ plugins: [
     inertia({ ssr: false }),
     dopparHotFile(),
 ],
-```
-
-To change the defaults, publish the configuration file to `runtime/config/inertia.php`:
-
-```bash
-php pool vendor:publish --launcher="Doppar\InertiaBridge\InertiaLauncher"
 ```
 
 ## Root View
@@ -172,7 +177,19 @@ export default function Index({ users }) {
 
 Props are encoded the same way as a [JSON response](/versions/4.x/responses), so models, collections and paginators can be passed as they are. Only pass the data the page needs: everything in the props is visible in the page source.
 
-### Props
+## Commands
+The Inertia Bridge provides several pool console commands through the Doppar CLI to simplify middleware generation and server-side rendering management. These commands help you create the required middleware, start or stop the SSR server, and check its running status.
+
+Use the following commands from your project root to manage your Inertia integration.
+
+| Command | Description |
+| --- | --- |
+| `php pool inertia:middleware` | Create the Inertia middleware. Pass a name to use another class name |
+| `php pool inertia:start-ssr` | Start the SSR server |
+| `php pool inertia:stop-ssr` | Stop the SSR server |
+| `php pool inertia:check-ssr` | Check whether the SSR server is running |
+
+## Props
 
 A prop may be a plain value or a closure. A closure is only called when the prop is sent, and its dependencies are injected from the container. Keys with dots are expanded into nested props:
 
@@ -225,7 +242,7 @@ Once props suit data that rarely changes, such as a list of countries. The clien
 
 Merge, deferred and optional props can be made once props too, with `->once()`.
 
-### Partial reloads
+## Partial reloads
 
 A client can reload only some props of the current page:
 
@@ -428,24 +445,3 @@ SSR never takes a page down. If the SSR server is not running or a component fai
 SSR is only attempted while the bundle exists, so an app that never built one makes no request to the SSR server. When the SSR server runs on another host, set `INERTIA_SSR_URL` and set `bundle` to `null` in the configuration. Set `INERTIA_SSR = false` in `env.toml` to turn SSR off. The installer does this for you when you do not choose SSR, because the Vite dev server only renders pages when the `inertia()` plugin has an SSR entry.
 
 Components that render on the server cannot use `window` or `document` while rendering. Access them in effects, or in `onMounted` and `onMount` hooks.
-
-## Configuration
-
-| Option | Default | Description |
-| --- | --- | --- |
-| `root_view` | `app` | The Odo view rendered on full page visits |
-| `ssr.enabled` | `INERTIA_SSR`, `true` | Render pages on the server |
-| `ssr.url` | `INERTIA_SSR_URL`, `http://127.0.0.1:13714` | The SSR server address |
-| `ssr.bundle` | `storage/framework/ssr/main.js` | The SSR bundle. SSR is attempted while it exists. `null` always attempts it |
-| `ssr.runtime` | `INERTIA_SSR_RUNTIME`, `node` | The runtime `inertia:start-ssr` runs the bundle with |
-| `ssr.timeout` | `5` | Seconds to wait for a render before falling back to the client |
-| `history.encrypt` | `INERTIA_ENCRYPT_HISTORY`, `false` | Encrypt the history state of every page |
-
-## Commands
-
-| Command | Description |
-| --- | --- |
-| `php pool inertia:middleware` | Create the Inertia middleware. Pass a name to use another class name |
-| `php pool inertia:start-ssr` | Start the SSR server |
-| `php pool inertia:stop-ssr` | Stop the SSR server |
-| `php pool inertia:check-ssr` | Check whether the SSR server is running |
