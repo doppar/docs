@@ -47,7 +47,7 @@ That single attribute is everything Doppar needs. No trait to pull in, no interf
 
 The `#[Temporal]` attribute accepts three optional parameters.
 
-### `suffix`
+### Suffix
 
 Controls the name of the history table. By default it is `_history`, so a model backed by the `contracts` table will use `contracts_history`.
 
@@ -61,7 +61,7 @@ class Contract extends Model
 
 With this configuration the history table will be named `contracts_audit` instead.
 
-### `trackActor`
+### TrackActor
 
 When set to `true`, Doppar records the authenticated user's primary key in the `actor` column of every history row. This lets you answer the question *"who made this change?"* without a separate audit service.
 
@@ -85,7 +85,7 @@ class Contract extends Model
 }
 ```
 
-### `branches`
+### Branches
 
 When set to `true`, the model can keep named branches alongside its main timeline: proposed versions of a record that you can review, compare and restore without touching the live row. See [`Branches`](#branches).
 
@@ -244,7 +244,7 @@ $contracts = Contract::at('2024-06-01')
 > Raw conditions (`whereRaw()`) and relationship checks (`present()`, `absent()`) cannot be evaluated against a snapshot. A time-travel query that contains one throws a `LogicException` instead of returning unfiltered rows.
 
 ### Ordering and Limiting
-
+You can also add orderBy and limit as like the normal entity orm query in the following way
 ```php
 $topContracts = Contract::at('2024-06-01')
     ->where('status', 'active')
@@ -253,8 +253,8 @@ $topContracts = Contract::at('2024-06-01')
     ->get();
 ```
 
-### Getting the First Match
-
+### First Match
+Getting the first match is also available
 ```php
 $contract = Contract::at('2024-01-15')
     ->where('client_id', 7)
@@ -394,7 +394,7 @@ if ($diff === null) {
 }
 ```
 
-### Practical Example: Showing a Change Summary
+Practical example: showing a change summary
 
 ```php
 $contract = Contract::find(42);

@@ -135,7 +135,7 @@ On top of that, none of these commands are run through a shell, so even a charac
 
 > If an argument legitimately needs one of those characters, such as the PHP code in `php -r 'echo 1;'`, pass it as an array to `ProcessService::create([...])`. That entry point does not check the command, so only use it for commands you wrote yourself, never for user input.
 
-#### Example: Unsafe Command
+Example of an unsafe command
 ```php
 use Doppar\Orion\Support\Facades\Process;
 
