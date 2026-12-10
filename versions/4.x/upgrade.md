@@ -22,6 +22,7 @@ meta:
   - [Upgrading Within 4.9: Request and Response Changes](#upgrading-within-4x-request-and-response-changes)
   - [Upgrading Within 4.9: Query Builder Input Validation](#upgrading-within-4-9-query-builder-input-validation)
   - [Upgrading to 4.10: Database Facade](#upgrading-to-4-10-database-facade)
+  - [Upgrading to 4.11: Error Handling Moved to Faultline](#upgrading-to-411-error-handling-moved-to-faultline)
 
 ## Upgrade Guide
 
@@ -491,3 +492,46 @@ $user['name'];
 DB::view('vw_users');
 db()->connection('reporting')->getConnection();
 ```
+
+## Upgrading to 4.11: Error Handling Moved to Faultline
+
+The `Phaseolies\Error` namespace was removed. Error handling now lives in the `doppar/faultline` package, which `doppar/framework` requires, so it is installed with the framework and needs no registration. The error pages, JSON error responses and console output are unchanged.
+
+### Update the `BeforeExceptionHandler` import
+
+Every application has `src/Http/Exceptions/BeforeExceptionHandler.php`, and it implements the error handler contract. Change its import:
+
+```php
+// 4.10
+use Phaseolies\Error\Contracts\ErrorHandlerInterface;
+
+// 4.11
+use Doppar\Faultline\Contracts\ErrorHandlerInterface;
+```
+
+The application fails to compile this class until the import is changed, so do this before deploying.
+
+### Renamed classes
+
+Update any other import of these classes:
+
+| 4.10 | 4.11 |
+| --- | --- |
+| `Phaseolies\Error\Contracts\ErrorHandlerInterface` | `Doppar\Faultline\Contracts\ErrorHandlerInterface` |
+| `Phaseolies\Error\ErrorHandler` | `Doppar\Faultline\ErrorHandler` |
+| `Phaseolies\Error\Factory\ErrorHandlerFactory` | `Doppar\Faultline\Factory\ErrorHandlerFactory` |
+| `Phaseolies\Error\Handlers\WebErrorHandler` | `Doppar\Faultline\Handlers\WebErrorHandler` |
+| `Phaseolies\Error\Handlers\JsonErrorHandler` | `Doppar\Faultline\Handlers\JsonErrorHandler` |
+| `Phaseolies\Error\Handlers\CliErrorHandler` | `Doppar\Faultline\Handlers\CliErrorHandler` |
+| `Phaseolies\Error\WebErrorRenderer` | `Doppar\Faultline\WebErrorRenderer` |
+| `Phaseolies\Error\JsonErrorRenderer` | `Doppar\Faultline\JsonErrorRenderer` |
+| `Phaseolies\Error\Traces\Frame` | `Doppar\Faultline\Traces\Frame` |
+| `Phaseolies\Error\Utils\Highlighter` | `Doppar\Faultline\Utils\Highlighter` |
+| `Phaseolies\Error\Utils\PathResolver` | `Doppar\Faultline\Utils\PathResolver` |
+| `Phaseolies\Error\Utils\ExceptionMarkdownReport` | `Doppar\Faultline\Utils\ExceptionMarkdownReport` |
+
+Every class keeps its sub-namespace, so a project-wide search and replace of `Phaseolies\Error\` with `Doppar\Faultline\` updates all of them.
+
+### Packages
+
+Update Doppar packages to their 4.11-compatible releases. Doppar Insight and Ripple import these classes, so older releases of them fail on 4.11.
