@@ -101,7 +101,7 @@ Caches the entire route definition to speed up routing by eliminating the need t
 ```bash
 php pool route:cache
 ```
-Running this command will generate a cached file containing all of your route definitions, speeding up request handling
+Running this command will generate a cached file containing all of your route definitions, speeding up request handling. Run it on every deployment, because new routes are not found until the cache is rebuilt.
 
 ### Config Cache
 Caches all the configuration files into a single file, which helps reduce the overhead of loading and parsing configuration on every request.
