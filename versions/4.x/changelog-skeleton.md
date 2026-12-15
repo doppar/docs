@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/doppar`](https://github.com/doppar/doppar) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.3.0
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/doppar/releases/tag/v4.3.0)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#69](https://github.com/doppar/doppar/pull/69)
+* Move error handling into the doppar/faultline package by [@techmahedy](https://github.com/techmahedy) in [#70](https://github.com/doppar/doppar/pull/70)
+
 ## v4.2.0
 
 _Released November 11, 2026_ · [View on GitHub](https://github.com/doppar/doppar/releases/tag/v4.2.0)

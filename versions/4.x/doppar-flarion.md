@@ -244,7 +244,7 @@ Each ability must exactly match one of the abilities assigned to the token. If a
 ## Protecting Routes
 To ensure that all incoming API requests are authenticated, you should apply the Flarion authentication guard to any protected routes in your application — typically inside your `runtime/routes/api.php` file.
 
-Flarion handles stateless authentication using API tokens, so every request must include a valid token in the Authorization header. This makes it perfect for mobile apps, external clients, or any token-driven access.
+Flarion handles stateless authentication using API tokens, so every request must include a valid token in the Authorization header. This makes it perfect for mobile apps, external clients, or any token-driven access. Your own single page application can use the session instead, see [SPA Authentication](#spa-authentication).
 
 First register the flarion middleware inside your `App\Http\Kernel.php` file inside `api` array.
 ```php
@@ -321,6 +321,120 @@ class UserController extends Controller
 }
 ```
 
+## SPA Authentication
+A single page application that you own does not need API tokens. Flarion can authenticate it with Doppar's session cookie, so there is no token to store in the browser, and state-changing requests are protected against CSRF. Mobile apps and third-party clients keep using tokens on the same routes.
+
+A request is authenticated by the session only when all of this is true:
+
+- It comes from a trusted domain, according to its `Origin` header, or its `Referer` header when there is no `Origin`
+- It passes [CSRF verification](/versions/4.x/csrf-protection)
+- It does not send a token. A request that sends one is authenticated by that token alone, and an invalid token is rejected even if a session exists
+
+> **Note:** The frontend and the API must share a registrable domain, such as `app.example.com` and `api.example.com`, so that the browser sends the cookies. Doppar does not send CORS headers itself. If they are on different origins, configure CORS with credentials in your web server, or serve both through one origin. A development server such as Vite can proxy `/api` and `/flarion`.
+
+### Register the Stateful Middleware
+Add `EnsureFrontendRequestsAreStateful` to the `api` group in `App\Http\Gateway`. The last middleware of a group runs first, so keep it at the end of the list:
+
+```php
+public $middlewareGroups = [
+    'web' => [
+        \Phaseolies\Middleware\CsrfTokenMiddleware::class,
+    ],
+    'api' => [
+        \Doppar\Flarion\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+    ],
+];
+```
+
+Keep `api/*` in the `stateless` option of `runtime/config/session.php`. The middleware turns the session on only for requests of your frontend, and every other API request stays stateless.
+
+### Configure Trusted Domains
+The domain that serves the API is always trusted. List any other domain of your frontend in `env.toml`, separated by commas. Include the port when it is not the default one, and use `*` as a wildcard:
+
+```toml
+FLARION_STATEFUL_DOMAINS = "localhost:5173,*.example.com"
+```
+
+If the frontend and the API are on different subdomains, share the cookies between them as well:
+
+```toml
+SESSION_DOMAIN = ".example.com"
+```
+
+These options are in `runtime/config/flarion.php`:
+
+| Option | Default | Description |
+| ------ | ------- | ----------- |
+| `stateful` | `FLARION_STATEFUL_DOMAINS` | Domains whose requests may use the session |
+| `session_actors` | `['web']` | Actors of `runtime/config/auth.php` whose session is accepted, tried in order. Their model must also be listed in `actors` and use the `Tokenable` trait |
+| `csrf_cookie_uri` | `/flarion/csrf-cookie` | Route that sends the `XSRF-TOKEN` cookie. Set it to `null` to leave it out |
+
+### Sign In
+Use the `Auth` facade in an API route, as you would on a web page:
+
+```php
+Route::post('login', [SpaLoginController::class, 'login']);
+Route::post('logout', [SpaLoginController::class, 'logout'])->middleware('auth-api');
+```
+
+```php
+use Phaseolies\Http\Request;
+use Phaseolies\Support\Facades\Auth;
+
+class SpaLoginController extends Controller
+{
+    public function login(Request $request)
+    {
+        $credentials = ['email' => $request->email, 'password' => $request->password];
+
+        if (!Auth::try($credentials)) {
+            return response()->json(['message' => 'Invalid credentials.'], 422);
+        }
+
+        return response()->json(['two_factor' => !Auth::check()]);
+    }
+
+    public function logout()
+    {
+        Auth::logout();
+
+        return response()->noContent();
+    }
+}
+```
+
+On the frontend, request the CSRF cookie once before signing in. Axios then sends it back in the `X-XSRF-TOKEN` header:
+
+```js
+axios.defaults.withCredentials = true;
+axios.defaults.withXSRFToken = true;
+
+await axios.get('/flarion/csrf-cookie');
+await axios.post('/api/login', { email, password });
+
+const { data } = await axios.get('/api/user');
+```
+
+A request with a missing or expired CSRF token gets a `419` response. Request the cookie again and retry.
+
+> **Note:** A catch-all route in `runtime/routes/web.php`, such as `Route::get('*', ...)`, is matched before the routes of packages. Register the CSRF route above it: `Route::get('/flarion/csrf-cookie', [\Doppar\Flarion\Http\Controllers\CsrfCookieController::class, 'show'])`.
+
+### Protect Routes
+Protect routes with the same `auth-api` middleware as before. It accepts both tokens and the session:
+
+```php
+Route::get('user', [UserController::class, 'show'])->middleware('auth-api');
+```
+
+For a user authenticated by the session:
+
+- `tokenCan()` returns `true` for every ability, and `auth-api:post-update` lets the request through. Check what the user may do with your own authorization rules
+- `currentAccessToken()` returns `null`
+- `auth-api:actor=admin` is still enforced, using the actor whose model matches the user
+
+### Two-Factor Authentication
+When a user with two-factor authentication signs in from the SPA, `Auth::try()` returns `true`, but the user stays signed out until the challenge is complete. Verify the code in another API route with `Auth::verifyTwoFactorCode()`, then call `Auth::completeTwoFactorLogin()`. See [Two Factor Authentication](/versions/4.x/authentication#two-factor-authentication).
+
 ## Revoking Tokens
 You may "revoke" tokens by deleting them from your database using the tokens relationship that is provided by the `Doppar\Flarion\Tokenable` trait:
 
@@ -331,8 +445,10 @@ $request->user()->tokens()->delete();
 
 Revoke the token that was used to authenticate the current request
 ```php
-$request->user()->currentAccessToken()->delete();
+$request->user()->currentAccessToken()?->delete();
 ```
+
+It is `null` when the request was authenticated by a [session](#spa-authentication).
 
 Revoke a specific token
 ```php
