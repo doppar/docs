@@ -6,10 +6,6 @@ meta:
     content: Routing
 ---
 
-  - [Attribute Based Routing](#attribute-based-routing)
-  - [Routing with Route Facade](#routing-with-route-facades)
-  - [Route Helper Method](#route-helper-method)
-
 ## Routing
 Doppar’s routing system provides a clean and expressive way to define your application’s URL structure and map incoming requests to the appropriate controller actions or closures. Routes can be defined using the **`Route`** facade or through the **`#[Route]`** attribute.
 

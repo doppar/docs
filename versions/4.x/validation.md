@@ -542,6 +542,27 @@ The following validation rules are applied to image uploads to ensure that only 
 |   **max\_height=1000**  | Ensures the image height does not exceed 1000 pixels. If taller, validation fails.                                            |
 | **max:2048**            | Limits the maximum file size to 2048 kilobytes (2MB). Files larger than this will be rejected by validation.                  |
 
+A `max` value without a unit is in kilobytes. You can also write the unit: `max:500B`, `max:500K`, `max:2M` or `max:1G`.
+
+### Multiple files
+
+For a field that accepts several files, such as `photos[]`, the rules are applied to every file. Add `array` to reject a single file sent as `photos`:
+
+```php
+$request->sanitize([
+    'photos' => 'required|array|image|max:2M'
+]);
+```
+
+### Files and values
+
+The rules decide what a field accepts:
+
+- A field with `image`, `mimes`, `dimensions` or a `max` with a unit must be an uploaded file. A text value fails.
+- A field with a rule for values, such as `email`, `in`, `min` or `unique`, must be a value. A file sent under the same name is ignored, so `required` fails if only a file was sent.
+
+A file that PHP could not receive, for example because it is larger than `upload_max_filesize`, always fails validation. To change its message, set `file.uploaded` in `templates/lang/en/validation.php`.
+
 ## Validation Failure:
 
 If the uploaded file fails to meet any of these criteria, the validation process will fail. An error response will be generated, indicating the specific validation failures.
@@ -817,7 +838,7 @@ $request->sanitize([
 ]);
 ```
 
-"550e8400-e29b-41d4-a716-446655440000" and "6ba7b810-9dad-11d1-80b4-00c04fd430c8" will both pass, but "not-a-uuid" will fail entirely, and "550e8400e29b41d4a716446655440000" will fail because the required dashes are missing.
+UUID versions 1 to 8 are accepted. "550e8400-e29b-41d4-a716-446655440000" and "6ba7b810-9dad-11d1-80b4-00c04fd430c8" will both pass, but "not-a-uuid" will fail entirely, and "550e8400e29b41d4a716446655440000" will fail because the required dashes are missing.
 
 ### Phone
 Validates that the field's value is a valid phone number. The rule accepts an optional leading `+` for international format, followed by digits, spaces, dashes, and parentheses. The total length must be between 7 and 20 characters.

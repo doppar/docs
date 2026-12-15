@@ -23,6 +23,7 @@ meta:
   - [Upgrading Within 4.9: Query Builder Input Validation](#upgrading-within-4-9-query-builder-input-validation)
   - [Upgrading to 4.10: Database Facade](#upgrading-to-4-10-database-facade)
   - [Upgrading to 4.11: Error Handling Moved to Faultline](#upgrading-to-411-error-handling-moved-to-faultline)
+  - [Upgrading Within 4.11: Uploads, Validation and Cookies](#upgrading-within-411-uploads-validation-and-cookies)
 
 ## Upgrade Guide
 
@@ -535,3 +536,33 @@ Every class keeps its sub-namespace, so a project-wide search and replace of `Ph
 ### Packages
 
 Update Doppar packages to their 4.11-compatible releases. Doppar Insight and Ripple import these classes, so older releases of them fail on 4.11.
+
+## Upgrading Within 4.11: Uploads, Validation and Cookies
+
+### `max` without a unit is in kilobytes for files
+
+`max:2048` on an uploaded file now means 2048 KB, as documented. Before, it meant 2048 bytes. If you wrote a byte count, such as `max:2097152`, the limit is now 1024 times larger: change it to `max:2M` or `max:2097152B`. Text fields are not affected.
+
+### A field is either a file or a value
+
+Before, uploading a file under the name of a text field skipped the rules of that field. Now `email`, `in`, `min`, `unique` and the other value rules are always applied to the value, and a file does not satisfy them. Remove value rules such as `min` and `size` from file fields: they never applied to files, and an upload now fails `required` on such a field.
+
+A text value sent to a field with `image`, `mimes`, `dimensions` or a `max` with a unit now fails.
+
+### `unique` throws when its query fails
+
+`unique` passed when the query failed, for example because the column does not exist. It now throws the `PDOException`.
+
+### Cookie values are encoded once
+
+`cookie()->store()` encoded values twice, so `cookie()->get()` returned `a%20b` for a stored `a b`. It now returns the value you stored. Remove any `rawurldecode()` you added around `cookie()->get()`. Cookies that were stored before the upgrade keep the old encoding until they are stored again.
+
+`cookie()->all()` no longer takes a `$decodeValues` argument.
+
+### Generated upload names are longer
+
+`generateUniqueName()` and `$file->store()` now add 16 random characters, so files with the same name uploaded in the same second no longer overwrite each other. A name looks like `1765800000_9f86d081884c7d65_image.jpg`.
+
+### Flarion tokens keep their own expiration
+
+In Doppar Flarion, the expiration passed to `createToken()` now takes precedence over the global `expiration` setting. Before, the global setting replaced it.
