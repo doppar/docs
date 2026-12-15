@@ -353,6 +353,22 @@ public function handle()
 
 > **Note:** The CSRF middleware belongs to the `web` group. It sends the `XSRF-TOKEN` cookie only when the request already created a token, for example by rendering a form or calling `csrf_token()`, so visits that never need one do not create a session. Keep API routes out of that group, or list them under `stateless`.
 
+### Turning the Session On for a Request
+
+A middleware can give a single request on a stateless path a stored session with `enable()`. Flarion uses this for [SPA authentication](/versions/4.x/doppar-flarion#spa-authentication):
+
+```php
+use Phaseolies\Session\Contracts\StatefulSession;
+
+$session = $request->session();
+
+if ($session instanceof StatefulSession) {
+    $session->enable();
+}
+```
+
+`isStateful()` tells whether the session was turned on this way. The `api` group does not verify CSRF tokens, so verify them yourself whenever you enable the session there.
+
 ## Garbage Collection
 
 Expired sessions are removed automatically. When a session is saved, there is a small chance, controlled by `lottery`, that the request also deletes expired sessions from one portion of the session store. The sweep runs after the response has been sent, so it never delays it. Each sweep is bounded, so its cost stays constant however many sessions exist.

@@ -609,6 +609,8 @@ if (Auth::completeTwoFactorLogin()) {
 
 This method is typically called immediately after verifying a valid 2FA code to establish a fully authenticated user session.
 
+> **Note:** API requests that use tokens skip the two-factor challenge when they call `Auth::try()` or `Auth::login()`. API requests with a session, such as those of [Flarion's SPA authentication](/versions/4.x/doppar-flarion#spa-authentication), must complete it.
+
 ### 2FA with "Remember Me"
 This example demonstrates how to perform user authentication with optional "remember me" functionality and enforce two-factor authentication if enabled.
 ```php
