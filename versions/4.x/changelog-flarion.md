@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/flarion`](https://github.com/doppar/flarion) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.3.1
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/flarion/releases/tag/v4.3.1)
+
+* Fix authentication when a token prefix is configured by [@techmahedy](https://github.com/techmahedy) in [#15](https://github.com/doppar/flarion/pull/15)
+* Keep a token's own expiration when a global expiration is set by [@techmahedy](https://github.com/techmahedy) in [#16](https://github.com/doppar/flarion/pull/16)
+
 ## v4.3.0
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/flarion/releases/tag/v4.3.0)

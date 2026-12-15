@@ -10,6 +10,14 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.11.1
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.1)
+
+* Rebuild the route cache from the route files in route:cache by [@techmahedy](https://github.com/techmahedy) in [#430](https://github.com/doppar/framework/pull/430)
+* Fix cached closure routes and two-factor calls without a pending login by [@techmahedy](https://github.com/techmahedy) in [#431](https://github.com/doppar/framework/pull/431)
+* Fix validation bypass through uploads, file rules and cookie encoding by [@techmahedy](https://github.com/techmahedy) in [#432](https://github.com/doppar/framework/pull/432)
+
 ## v4.11.0
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.0)
