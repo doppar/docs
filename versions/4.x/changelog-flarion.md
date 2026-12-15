@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/flarion`](https://github.com/doppar/flarion) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.3.0
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/flarion/releases/tag/v4.3.0)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#13](https://github.com/doppar/flarion/pull/13)
+* Add SPA authentication with session cookies and CSRF protection by [@techmahedy](https://github.com/techmahedy) in [#14](https://github.com/doppar/flarion/pull/14)
+
 ## v4.2.0
 
 _Released October 10, 2026_ · [View on GitHub](https://github.com/doppar/flarion/releases/tag/v4.2.0)

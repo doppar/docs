@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.11.0
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.0)
+
+* Move error handling into the doppar/faultline package by [@techmahedy](https://github.com/techmahedy) in [#428](https://github.com/doppar/framework/pull/428)
+* Allow stateful sessions on stateless API paths by [@techmahedy](https://github.com/techmahedy) in [#429](https://github.com/doppar/framework/pull/429)
+
 ## v4.10.0
 
 _Released December 5, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.10.0)
