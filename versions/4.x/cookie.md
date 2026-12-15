@@ -113,7 +113,7 @@ cookie()->store('tracking', 'user123', [
 ```
 
 ## Raw Cookie (no URL encoding)
-By default, cookies are URL-encoded, meaning special characters like = and & are automatically converted to a safe format. However, if you need to store data without encoding, you can use the raw option.
+By default, cookies are URL-encoded, meaning special characters like = and & are automatically converted to a safe format. However, if you need to store data without encoding, you can use the raw option. A raw value cannot contain commas, semicolons or whitespace.
 ```php
 cookie()->store('raw_data', 'some=value', [
     'raw' => true  // Disables URL encoding

@@ -548,6 +548,8 @@ if (Auth::verifyTwoFactorCode($request->code)) {
 // Submitted code is invalid
 ```
 
+It also returns `false` when no login is waiting for a code, for example because the session expired. `completeTwoFactorLogin()` does the same, so send the user back to the login page in that case.
+
 Key Points:
 - The method decrypts the user's stored TOTP secret.
 - It uses the current time (via ClockInterface) to verify the provided code.

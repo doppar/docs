@@ -6,11 +6,6 @@ meta:
 content: Model
 ---
 
-- [Model](#model)
-- [Properties Encryption](#properties-encryption)
-- [UUID Primary Keys](#uuid-primary-keys)
-- [Computed Properties](#computed-properties)
-
 ## Model
 Models are at the heart of Doppar’s data management system, providing a convenient and expressive way to interact with your application’s database. A model represents a database table and gives you a structured interface for retrieving, creating, updating, and managing records without having to work directly with raw database queries for every operation.
 

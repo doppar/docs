@@ -6,10 +6,6 @@ meta:
     content: Routing
 ---
 
-  - [Attribute Based Routing](#attribute-based-routing)
-  - [Routing with Route Facade](#routing-with-route-facades)
-  - [Route Helper Method](#route-helper-method)
-
 ## Routing
 Doppar’s routing system provides a clean and expressive way to define your application’s URL structure and map incoming requests to the appropriate controller actions or closures. Routes can be defined using the **`Route`** facade or through the **`#[Route]`** attribute.
 
@@ -68,6 +64,10 @@ To create the route cache, run:
 php pool route:cache
 ```
 It's important to ensure that all of your routes are working correctly before caching them. If there are any issues or syntax errors in your route definitions, the command will fail and output the relevant error.
+
+The command always reads your route files, so running it again replaces an existing cache with your current routes. Run it on every deployment: while `APP_ROUTE_CACHE` is `true`, web requests use the cache file and do not notice new routes.
+
+> **Note:** Up to v4.11.0, `route:cache` kept the old routes when a cache file already existed and `APP_ROUTE_CACHE` was `true`. On those versions, run `php pool route:clear` first.
 
 ### Action Plan Cache
 > Available from v4.2.0
