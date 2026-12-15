@@ -113,6 +113,16 @@ foreach ($user->tokens as $token) {
 }
 ```
 
+## Token Prefix
+
+Set a prefix to make your tokens easy to recognize, for example by secret scanners that look for leaked credentials:
+
+```toml
+FLARION_TOKEN_PREFIX = "doppar_"
+```
+
+The prefix is part of every new token, such as `doppar_4f1c...`. Tokens issued before you set or change the prefix keep working.
+
 ## Token Sources
 
 By default Flarion reads the token only from the `Authorization: Bearer` header. Use the `token_sources` option in `runtime/config/flarion.php` to accept it from other places. Sources are checked in the order listed, and the first token found is used:
