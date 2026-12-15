@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/doppar`](https://github.com/doppar/doppar) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.3.1
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/doppar/releases/tag/v4.3.1)
+
+* Redirect Inertia guests to the login page instead of returning 401 by [@techmahedy](https://github.com/techmahedy) in [#71](https://github.com/doppar/doppar/pull/71)
+
 ## v4.3.0
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/doppar/releases/tag/v4.3.0)
