@@ -1820,6 +1820,8 @@ $user->fill([
 $user->save();
 ```
 
+`fill()` skips the primary key unless it is listed in `$creatable`, so the data cannot point the model at another row.
+
 ## Upsert
 Upsert (a combination of Insert and Update) is a database operation that inserts new records if they don't exist or updates existing records if they do. It's especially useful when you want to ensure data consistency without writing separate logic for checking existence first.
 

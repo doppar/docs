@@ -566,3 +566,25 @@ A text value sent to a field with `image`, `mimes`, `dimensions` or a `max` with
 ### Flarion tokens keep their own expiration
 
 In Doppar Flarion, the expiration passed to `createToken()` now takes precedence over the global `expiration` setting. Before, the global setting replaced it.
+
+### `create()` and `save()` no longer write to a row chosen by the input
+
+`fill()`, `create()` and `updateOrCreate()` accepted a primary key from the data, so `User::create($request->all())` with an `id` in the request updated that user instead of adding one. Now:
+
+- `fill()` and `create()` skip the primary key unless it is listed in `$creatable`.
+- `save()` on a new model always inserts a row. If `$creatable` lists the key and that key already exists, it throws a `PDOException`.
+- `save()`, `update()` and `delete()` on a loaded model always use the row it was loaded from.
+
+Code that updated a row without loading it must change:
+```php
+// Before: updated user 5. Now: inserts a new user.
+$user = new User();
+$user->id = 5;
+$user->name = 'Jane';
+$user->save();
+
+// Use instead
+User::where('id', 5)->update(['name' => 'Jane']);
+```
+
+A primary key set in a `before_created` hook, such as a UUID, is now saved even when it is not in `$creatable`.
