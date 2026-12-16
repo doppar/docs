@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/insight`](https://github.com/doppar/insight) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.1.4
+
+_Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/insight/releases/tag/v4.1.4)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#46](https://github.com/doppar/insight/pull/46)
+* fix test error after removing error handler from skeleton by [@techmahedy](https://github.com/techmahedy) in [#47](https://github.com/doppar/insight/pull/47)
+
 ## v4.1.3
 
 _Released November 11, 2026_ · [View on GitHub](https://github.com/doppar/insight/releases/tag/v4.1.3)
