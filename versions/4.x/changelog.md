@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.11.2
+
+_Released December 16, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.2)
+
+* Quote reserved words in migrations and queries, fix PostgreSQL upsert by [@techmahedy](https://github.com/techmahedy) in [#433](https://github.com/doppar/framework/pull/433)
+* Prevent mass-assigned primary keys from overwriting other rows by [@techmahedy](https://github.com/techmahedy) in [#434](https://github.com/doppar/framework/pull/434)
+
 ## v4.11.1
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.1)
