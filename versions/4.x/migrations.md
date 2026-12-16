@@ -338,6 +338,19 @@ common data storage need. Each type maps to the most appropriate native database
 type for the active driver, so your migrations remain portable across MySQL, 
 PostgreSQL, and SQLite.
 
+Table and column names are quoted for you, so SQL keywords such as `from`, `to`, 
+`order` or `groups` work as names:
+```php
+Schema::create('messages', function (Blueprint $table) {
+    $table->id();
+    $table->string('from');
+    $table->string('to')->index();
+});
+```
+
+Queries and models quote these names too. Only raw SQL, such as `whereRaw()` or 
+`storedAs()`, needs you to quote them yourself.
+
 ### Primary Key
 
 A primary key uniquely identifies each row in a table. The `id()` method creates 
