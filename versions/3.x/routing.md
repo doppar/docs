@@ -145,35 +145,36 @@ use Phaseolies\Utilities\Attributes\Mapper;
 #[Mapper(prefix: 'user', middleware: ['auth'])]
 class UserController extends Controller
 {
-    #[Route(uri: '/{id}', middleware: ['admin'])]
+    #[Route(uri: '/{id}', middleware: ['throttle:60,1'])]
     public function show($id)
     {
         // Endpoint: http://example.com/user/1
         // The auth middleware is applied to all routes.
         // Individual routes can still define -
-        // Additional middleware (e.g., admin for the show method).
+        // Additional middleware (e.g., throttle for the show method).
         return $id;
     }
 }
 ```
+The middleware of a route runs before the middleware of its `#[Mapper]`. If a check needs a signed-in user, put it in the same list as `auth`, before it. See [Middleware Order](middleware#middleware-order).
 
 ### Attribute Routing with Middleware
 Doppar’s attribute-based routing also supports middleware assignment directly within the route definition. This allows you to apply one or more middleware layers to a specific controller method without configuring them separately in a route file.
 
-By specifying the middleware parameter inside the Route attribute, you can easily protect routes, apply request filters, or run any preprocessing logic before the controller action executes. Middleware are executed in the order they are listed, ensuring full control over the request lifecycle.
+By specifying the middleware parameter inside the Route attribute, you can easily protect routes, apply request filters, or run any preprocessing logic before the controller action executes. The last middleware in the list runs first, so put the check that must happen first at the end. See [Middleware Order](middleware#middleware-order).
 ```php
 #[Route(
     uri: '/post/store',
     methods: ['POST', 'PATCH'],
     name: 'post.store',
-    middleware: ['auth', 'admin']
+    middleware: ['admin', 'auth']
 )]
 public function store(Request $request): Response
 {
     // Handle creating or updating a post
 }
 ```
-In this example, the `/post/store` route is protected by the `auth` and `admin` middleware. The request must first pass both middleware checks before the controller’s store method is executed, ensuring secure and validated access to the route.
+In this example, the `/post/store` route is protected by the `auth` and `admin` middleware. `auth` runs first, then `admin`, and the request must pass both checks before the controller’s store method is executed, ensuring secure and validated access to the route.
 
 > Note:
 When using the Route attribute, you must pass registered middleware names, not class references.
@@ -195,7 +196,7 @@ Example:
     uri: '/user',
     name: 'user.index',
     methods: ['GET', 'POST'],
-    middleware: ['auth', 'response.break:admin']
+    middleware: ['response.break:admin', 'auth']
 )]
 public function __invoke() 
 {
@@ -340,7 +341,7 @@ class AdminController extends Controller
         uri: '/',
         domain: 'admin.example.com',
         name: 'admin.dashboard',
-        middleware: ['auth', 'admin']
+        middleware: ['admin', 'auth']
     )]
     public function dashboard()
     {
@@ -878,15 +879,17 @@ You may also chain multiple middleware by passing them as an array:
 ```php
 Route::post('settings', function () {
     // Protected by multiple middleware
-})->middleware(['auth', 'verified']);
+})->middleware(['verified', 'auth']);
 ```
+The last middleware in the list runs first: here `auth`, then `verified`. See [Middleware Order](middleware#middleware-order).
+
 This approach gives you fine-grained control over access and behavior at the route level.
 
 You can assign middleware directly to a specific route using the middleware method. This lets you apply route-level behavior such as authentication, authorization, or request handling as multiple string arguments like this way.
 ```php
 Route::post('settings', function () {
     // Protected by multiple middleware
-})->middleware('auth', 'verified');
+})->middleware('verified', 'auth');
 ```
 Both approaches are fully supported in Doppar and function the same. Use whichever style best fits your project's conventions or coding preferences.
 

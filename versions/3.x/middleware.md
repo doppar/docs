@@ -116,7 +116,7 @@ class PostController extends Controller
 ```
 
 ### Passing Multiple Middleware
-To apply multiple middleware, you can specify an array of middleware within the `#[Middleware(...)]` attribute. Each middleware in the array is executed in the order it is listed, allowing you to apply several checks or actions before the controller method is executed.
+To apply multiple middleware, you can specify an array of middleware within the `#[Middleware(...)]` attribute. The **last** middleware in the array runs first, so write the list from the controller outwards: the check that must happen first goes at the end.
 
 Here's an example using multiple middleware aliases:
 ```php
@@ -126,15 +126,15 @@ use Phaseolies\Routing\Attributes\Middleware;
 
 class PostController extends Controller
 {
-    #[Middleware(['blocked', 'auth', 'is_admin'])]
+    #[Middleware(['is_admin', 'auth', 'blocked'])]
     public function index(Request $request): Response
     {
-        // This method is protected by multiple middleware:
-        // 'blocked', 'auth', and 'is_admin'
+        // Runs 'blocked', then 'auth', then 'is_admin',
+        // and then this method
     }
 }
 ```
-Each middleware in the list will be executed in the order provided. If any middleware returns a response (like a redirect or error), the next middleware or the controller method will not be executed.
+Here `is_admin` can rely on a signed-in user, because `auth` has already run. If any middleware returns a response (like a redirect or error), the remaining middleware and the controller method will not be executed. See [Middleware Order](#middleware-order).
 
 #### Class-Level Middleware Attributes
 You can also apply middleware globally to all methods within a controller by placing the `#[Middleware(...)]` attribute above the class declaration:
@@ -156,9 +156,11 @@ class PostController extends Controller
 }
 ```
 
-You may mix both class-level and method-specific middleware. In such cases, both sets will be executed, with class-level middleware running first.
+You may mix both class-level and method-specific middleware. In such cases, both sets will be executed, with method-level middleware running first. See [Middleware Order](#middleware-order).
 
 > Middleware specified using attributes must be registered in `\App\Http\Kernel.php`
+
+> The `#[Middleware(...)]` attribute does not accept [parameters](#middleware-parameters): a name such as `'role:admin'` is ignored. Pass parameters in the `middleware` argument of `#[Route]` or with the `middleware()` method.
 
 ## Assigning Middleware Using Routes
 If you would like to assign middleware to specific routes, you may invoke the `middleware` method when defining the route:
@@ -184,6 +186,27 @@ class ProfileController extends Controller
     }
 }
 ```
+
+## Middleware Order
+Each middleware wraps the ones listed before it, so the **last** middleware in a list is the outermost one and runs first. This applies to every list: the `middleware` argument of `#[Route]` and `#[Mapper]`, the `#[Middleware]` attribute and the `middleware()` method.
+
+```php
+#[Route('admin/users', middleware: ['is_admin', 'auth', 'throttle:60,1'])]
+public function index()
+{
+    // throttle -> auth -> is_admin -> this method
+}
+```
+
+The lists themselves run in this order:
+
+1. Method-level route middleware
+2. Class-level route middleware, from `#[Mapper]` or `#[Middleware]`
+3. The controller method
+
+Code that a middleware runs after calling `$next($request)` runs in the opposite direction, on the way back out.
+
+> **Note:** Method-level middleware runs before class-level middleware. A method-level check that needs a signed-in user therefore cannot rely on an `auth` middleware at the class level. Put both in one list instead, for example `middleware: ['is_admin', 'auth']` on the route, and do not repeat `auth` at the class level: `route:cache` removes duplicates and keeps the first one, which changes the order.
 
 ## Middleware Parameters
 We can define multiple route middleware parameters. To define route middleware, add a : after the middleware name. If there are multiple parameters, separate them with a , comma. See the example.
@@ -241,7 +264,7 @@ use Phaseolies\Route;
 use App\Http\Controllers\UserController;
 
 Route::get('/', [UserController::class, 'index'])
-    ->middleware(['auth:admin,editor,publisher', 'is_subscribed:premium']);
+    ->middleware(['is_subscribed:premium', 'auth:admin,editor,publisher']);
 ```
 
 In this example:
