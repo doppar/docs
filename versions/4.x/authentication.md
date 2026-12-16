@@ -274,7 +274,7 @@ Session IDs are never returned, because a session ID is enough to act as the use
 The database driver records the user of the **default** actor only. For any other actor, `logoutOtherDevices()` still re-hashes the password and replaces the remember-me token, and the `AuthenticateSession` middleware signs the other devices out, but no session is deleted immediately and `sessions()` is empty. Apply the middleware to such an actor's routes with its name:
 
 ```php
-#[Middleware(['auth.session:admin'])]
+#[Route(uri: 'admin/dashboard', middleware: ['is_admin', 'auth.session:admin'])]
 ```
 
 after registering the alias in `src/Http/Gateway.php`:
@@ -282,6 +282,8 @@ after registering the alias in `src/Http/Gateway.php`:
 ```php
 'auth.session' => \Phaseolies\Middleware\AuthenticateSession::class,
 ```
+
+Here `is_admin` stands for your own middleware that checks `Auth::actor('admin')->check()`. `auth.session` only signs out a stale session, it does not block guests, and the default `auth` middleware accepts a user of **any** actor. The last middleware in the list runs first, see [Middleware Order](middleware#middleware-order).
 
 ### Custom Password and Remember Token Columns
 `logoutOtherDevices()` writes the password and remember token columns directly, so it works even when they are not in the model's `$creatable` list, and model hooks do not run. If your users table names them differently, override these methods on your model:
