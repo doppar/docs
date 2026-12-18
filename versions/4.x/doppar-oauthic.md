@@ -17,6 +17,7 @@ Whether you're building a microservice, a SaaS product, or integrating with soci
 - **OAuth 2.0 Authentication** – Simple integration with major providers
 - **Extensible Driver System** – Supports custom providers with ease
 - **Customizable Flow** – Fine-tune redirect URLs, token exchange, and user info
+- **State Verification** – Every sign-in is tied to the session that started it
 
 ## Installation
 
@@ -105,7 +106,8 @@ class OAuthController extends Controller
         $provider->getName();     // Full name
         $provider->getEmail();    // Email address
         $provider->getAvatar();   // Profile picture URL
-        $provider->getRaw();      // Raw response
+        $provider->getRaw();      // Values above plus every field the provider returned
+        $provider->getProviderName(); // "github"
 
         // Save or Update the user
 
@@ -115,13 +117,38 @@ class OAuthController extends Controller
 }
 ```
 
+> `Note:` `getEmail()` returns `null` when the provider shares no email address, or says the address is not verified. Check for it before you look up or create a user by email.
+
+### State Verification
+`redirect()` creates a random `state`, keeps it in the session and adds it to the provider's URL. When the provider sends the user back, `user()` compares the two and throws an `InvalidStateException` when they do not match. This stops an attacker from signing somebody else in with a link of their own. Each state works only once.
+
+The redirect and the callback must therefore share a session. Always send the user to the URL returned by `redirect()`, as `getAuthUrl()` alone carries no state. Keep the session cookie's `same_site` option at `lax`, because with `strict` the browser does not send the cookie when the provider redirects back.
+
+### Handling Failures
+When the user cancels, the state does not match, or the provider refuses the request, `user()` throws an `AuthException`. `InvalidStateException` extends it, so one `catch` covers every case:
+
+```php
+use Doppar\OAuthic\OAuthic;
+use Doppar\OAuthic\Exceptions\AuthException;
+
+try {
+    $provider = OAuthic::driver('github')->user();
+} catch (AuthException $e) {
+    return redirect('/login')->withError('We could not sign you in. Please try again.');
+}
+```
+
 ## Stateless Mode
-The `stateless()` method disables session-based state verification. This is particularly useful when integrating social login into stateless APIs or applications that do not rely on cookie-based sessions, such as mobile apps or single-page applications (SPAs).
+The `stateless()` method disables session-based state verification. This is useful for APIs and applications that do not rely on cookie-based sessions. Call it on both steps:
 ```php
 use Doppar\OAuthic\OAuthic;
 
+$url = OAuthic::driver('github')->stateless()->redirect();
+
 $provider = OAuthic::driver('github')->stateless()->user();
 ```
+
+> `Warning:` Without the state, OAuthic cannot tell who started the sign-in. Use stateless mode only when your client creates and checks a `state` itself.
 
 ## Custom Provider Integration
 Doppar OAuthic is built to be extensible, allowing you to register and authenticate with any custom OAuth 2.0 provider. Whether you're integrating with an internal SSO service or a third-party identity provider not officially supported, you can define your own driver.
@@ -167,6 +194,8 @@ Make sure to add your custom provider’s credentials to `runtime/config/oauthic
 
 ## Custom Provider Class
 Your custom provider class should extend `Doppar\OAuthic\Drivers\AbstractProvider`, which defines the structure and base functionality for all OAuth drivers. By extending this class, you gain access to shared behavior such as handling access tokens, managing scopes, and preparing HTTP requests using the built-in Axios client.
+
+State verification works for custom providers as well: return the authorization URL without a `state`, and `redirect()` adds it. The authorization code is exchanged with a form-encoded `grant_type=authorization_code` request. Override `getTokenFields()` or `getTokenHeaders()` if your provider expects something else; with a JSON `Content-Type` header the fields are sent as JSON.
 
 To support a fully functional OAuth 2.0 flow, your custom provider must implement the following methods:
 ```php
@@ -217,7 +246,7 @@ class CustomProvider extends AbstractProvider
     #[\Override]
     public function getUserByToken(#[\SensitiveParameter] string $token): array
     {
-        //
+        return $this->getWithToken('https://sso.example.com/userinfo', $token);
     }
 
     /**
@@ -235,5 +264,7 @@ class CustomProvider extends AbstractProvider
     }
 }
 ```
+
+`getWithToken()` sends the access token as a `Bearer` header, returns the decoded JSON and throws an `AuthException` when the request fails. Prefer it over calling `Axios` directly, because `Axios` keeps the headers of a request and would send the user's token along with later requests.
 
 By following this structure, you ensure that your custom provider integrates seamlessly with the rest of Doppar OAuthic and behaves just like the built-in drivers (google, github, linkedin).
