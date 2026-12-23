@@ -44,14 +44,7 @@ You may install Doppar AI via the composer require command:
 composer require doppar/ai
 ```
 
-### Register Launcher
-Next, register the AI launcher so that Doppar can initialize it properly. Open your `runtime/config/app.php` file and add the `AILauncher` to the providers array:
-```php
-'launchers' => [
-    // Other launchers...
-    \Doppar\AI\AILauncher::class,
-],
-```
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ### Verify Installation
 Make sure `FFI` is enabled in your `php.ini` file. Do not let it in preload mode. OR : start php server with `-d ffi.enable=1`

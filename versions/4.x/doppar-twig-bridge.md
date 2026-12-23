@@ -20,17 +20,7 @@ Installing the Twig Bridge is straightforward. From the root of your Doppar appl
 composer require doppar/twig-bridge
 ```
 
-## Register Launcher
-
-In your application's `runtime/config/app.php`, add the Twig bridge launcher to the `launchers` array:
-
-```php
-'launchers' => [
-    Doppar\TwigBridge\TwigLauncher::class,
-],
-```
-
-There is no additional configuration file required. Once the provider is registered, Twig is ready to use.
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register. No configuration file is required either.
 
 ## How it works
 

@@ -42,14 +42,7 @@ To get started with Doppar Bloom, use the composer package manager to add the pa
 composer require doppar/bloom
 ```
 
-### Register Launcher
-Next, register the Bloom launcher so that Doppar can initialize it properly. Open your `runtime/config/app.php` file and add the `BloomLauncher` to the providers array:
-```php
-'launchers' => [
-    // Other launchers...
-    \Doppar\Bloom\BloomLauncher::class,
-],
-```
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ## Publish Configuration
 Now we need to publish the configuration files by running this pool command

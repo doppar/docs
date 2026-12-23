@@ -28,14 +28,7 @@ ffi.enable=1
 
 For PHP-FPM this can instead be set per-pool via `php_admin_value[ffi.enable] = true`, without touching the global php.ini. Either way, restart PHP-FPM afterward for it to take effect.
 
-Register the launcher in `runtime/config/app.php`:
-
-```php
-"launchers" => [
-    // ...
-    \Doppar\Embeds\EmbedsLauncher::class,
-],
-```
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 Then publish and run migrations:
 

@@ -48,16 +48,7 @@ composer require doppar/notifier
 ```
 > 🚩 The Doppar Notifier depends on the Doppar Queue. Please ensure that the Doppar Queue is properly set up in your application
 
-### Register Launcher
-Next, register the Notifier launcher so that Doppar can initialize it properly. Open your `runtime/config/app.php` file and add the `NotifierLauncher` to the `launchers` array:
-```php
-'launchers' => [
-    // Other launchers
-    \Doppar\Queue\QueueLauncher::class,
-    \Doppar\Notifier\NotifierLauncher::class,
-],
-```
-This step ensures that Doppar knows about `Notifier` and can load its functionality when the application launchs.
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ### Publish Configuration
 Now we need to publish the configuration files by running this pool command.

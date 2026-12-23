@@ -37,13 +37,7 @@ To add Inertia to an existing frontend without the installer, install the packag
 composer require doppar/inertia-bridge
 ```
 
-Register the launcher in `runtime/config/app.php`:
-
-```php
-'launchers' => [
-    Doppar\InertiaBridge\InertiaLauncher::class,
-],
-```
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ## Configuration
 The Inertia Bridge configuration allows you to customize how Inertia integrates with your Doppar application. You can configure the root view, enable server-side rendering (SSR), specify the SSR server address and runtime, and control page history encryption.

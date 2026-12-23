@@ -16,7 +16,7 @@ Authentication can be configured around one or multiple user types through Doppa
 For applications that require an additional layer of account protection, Doppar also provides built-in Two-Factor Authentication (2FA) support based on TOTP. This allows you to integrate authenticator apps, recovery codes, QR-code provisioning, and verification into your existing authentication workflow.
 
 ## Generate Scaffolding
-To generate the authentication system, install [Doppar Foyer](/versions/4.x/doppar-foyer) and [register its launcher](/versions/4.x/doppar-foyer#register-launcher). Then run the following command in your terminal:
+To generate the authentication system, install [Doppar Foyer](/versions/4.x/doppar-foyer). Then run the following command in your terminal:
 ```bash
 php pool auth:install
 ```

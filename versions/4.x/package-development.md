@@ -82,16 +82,19 @@ class PackageLauncher extends ServiceLauncher
 }
 ```
 ## Register Launcher
-To integrate your package into a Doppar application, you need to register your package's launcher. The launcher is the entry point that tells Doppar how to load your package's components such as routes, views, config, and migrations.
+To integrate your package into a Doppar application, its launcher has to be loaded. The launcher is the entry point that tells Doppar how to load your package's components such as routes, views, config, and migrations.
 
-Open your application's configuration file `runtime/config/app.php` and add your launcher with the `launchers` array
-```php
-'launchers' => [
-    // Other launchers...
-    Vendor\PackageName\PackageLauncher::class,
-],
+Name your launcher in the `composer.json` of your package, and Doppar [loads it as soon as the package is installed](/versions/4.x/launchers#package-discovery):
+```json
+"extra": {
+    "doppar": {
+        "launchers": [
+            "Vendor\\PackageName\\PackageLauncher"
+        ]
+    }
+}
 ```
-Replace `Vendor\PackageName\PackageLauncher` with the actual namespace and class name of your launcher.
+Replace `Vendor\\PackageName\\PackageLauncher` with the actual namespace and class name of your launcher. The people who install your package have nothing to register.
 
 ## Configuration Files
 Packages in Doppar can include their own configuration files to allow developers to customize behavior without modifying package code. These configuration files should be placed inside a config directory within your package `(e.g., runtime/config/flarion.php)`.
