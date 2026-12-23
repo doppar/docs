@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/embeds`](https://github.com/doppar/embeds) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.0.2
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/embeds/releases/tag/v4.0.2)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#6](https://github.com/doppar/embeds/pull/6)
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#7](https://github.com/doppar/embeds/pull/7)
+
 ## v4.0.1
 
 _Released September 28, 2026_ · [View on GitHub](https://github.com/doppar/embeds/releases/tag/v4.0.1)

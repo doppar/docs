@@ -24,6 +24,7 @@ meta:
   - [Upgrading to 4.10: Database Facade](#upgrading-to-4-10-database-facade)
   - [Upgrading to 4.11: Error Handling Moved to Faultline](#upgrading-to-411-error-handling-moved-to-faultline)
   - [Upgrading Within 4.11: Uploads, Validation and Cookies](#upgrading-within-411-uploads-validation-and-cookies)
+  - [Upgrading to 4.12: Foyer and Package Discovery](#upgrading-to-412-foyer-and-package-discovery)
 
 ## Upgrade Guide
 
@@ -588,6 +589,8 @@ User::where('id', 5)->update(['name' => 'Jane']);
 ```
 
 A primary key set in a `before_created` hook, such as a UUID, is now saved even when it is not in `$creatable`.
+
+## Upgrading to 4.12: Foyer and Package Discovery
 
 ### `make:auth` was removed
 

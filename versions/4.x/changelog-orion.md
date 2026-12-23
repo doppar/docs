@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/orion`](https://github.com/doppar/orion) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.1.1
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/orion/releases/tag/v4.1.1)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#8](https://github.com/doppar/orion/pull/8)
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#9](https://github.com/doppar/orion/pull/9)
+
 ## v4.1.0
 
 _Released October 3, 2026_ · [View on GitHub](https://github.com/doppar/orion/releases/tag/v4.1.0)

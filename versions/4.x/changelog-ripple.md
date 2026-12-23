@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/ripple`](https://github.com/doppar/ripple) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.0.2
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/ripple/releases/tag/v4.0.2)
+
+* Feat/package discovery by [@techmahedy](https://github.com/techmahedy) in [#15](https://github.com/doppar/ripple/pull/15)
+
 ## v4.0.1
 
 _Released November 20, 2026_ · [View on GitHub](https://github.com/doppar/ripple/releases/tag/v4.0.1)
