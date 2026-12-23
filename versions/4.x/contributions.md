@@ -37,6 +37,7 @@ All Doppar projects are managed via GitHub. Feel free to explore, fork, and cont
 - [AI](https://github.com/doppar/ai)
 - [Ripple](https://github.com/doppar/ripple)
 - [Embeds](https://github.com/doppar/embeds)
+- [Compass](https://github.com/doppar/compass)
 - [Queue](https://github.com/doppar/queue)
 - [Airbend](https://github.com/doppar/airbend)
 - [Flarion](https://github.com/doppar/flarion)
