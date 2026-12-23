@@ -292,6 +292,8 @@ The index files are stored in `storage/compass`. Filters and sorting run on your
 ## Keeping the Index Up to Date
 Compass updates the index whenever a searchable model is created, updated, deleted or restored. Inside a database transaction it waits for the commit, so records that are rolled back never appear in the results.
 
+> Search engines process changes in the background, so a change can take a moment to appear in the results. With Elasticsearch this is about one second by default. The `database` driver has no delay.
+
 ### Bulk Operations
 Bulk operations such as `saveMany()`, or an `update()` on a query, do not fire model hooks. Refresh those records yourself with the `Compass` facade:
 ```php
