@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/guard`](https://github.com/doppar/guard) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.0.1
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/guard/releases/tag/v4.0.1)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#11](https://github.com/doppar/guard/pull/11)
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#12](https://github.com/doppar/guard/pull/12)
+
 ## 4.0.0
 
 _Released September 19, 2026_ · [View on GitHub](https://github.com/doppar/guard/releases/tag/4.0.0)

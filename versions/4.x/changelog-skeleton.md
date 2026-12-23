@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/doppar`](https://github.com/doppar/doppar) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.4.0
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/doppar/releases/tag/v4.4.0)
+
+* Discover package launchers automatically by [@techmahedy](https://github.com/techmahedy) in [#72](https://github.com/doppar/doppar/pull/72)
+
 ## v4.3.1
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/doppar/releases/tag/v4.3.1)

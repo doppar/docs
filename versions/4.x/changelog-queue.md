@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/queue`](https://github.com/doppar/queue) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.2.1
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/queue/releases/tag/v4.2.1)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#34](https://github.com/doppar/queue/pull/34)
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#35](https://github.com/doppar/queue/pull/35)
+
 ## v4.2.0
 
 _Released October 16, 2026_ · [View on GitHub](https://github.com/doppar/queue/releases/tag/v4.2.0)

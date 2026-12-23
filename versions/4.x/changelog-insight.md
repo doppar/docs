@@ -10,6 +10,18 @@ meta:
 
 Every tagged release of [`doppar/insight`](https://github.com/doppar/insight) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.1.6
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/insight/releases/tag/v4.1.6)
+
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#49](https://github.com/doppar/insight/pull/49)
+
+## v4.1.5
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/insight/releases/tag/v4.1.5)
+
+* Keep the toolbar visible after Ripple navigation by [@techmahedy](https://github.com/techmahedy) in [#48](https://github.com/doppar/insight/pull/48)
+
 ## v4.1.4
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/insight/releases/tag/v4.1.4)

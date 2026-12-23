@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/flarion`](https://github.com/doppar/flarion) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.3.2
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/flarion/releases/tag/v4.3.2)
+
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#17](https://github.com/doppar/flarion/pull/17)
+
 ## v4.3.1
 
 _Released December 15, 2026_ · [View on GitHub](https://github.com/doppar/flarion/releases/tag/v4.3.1)

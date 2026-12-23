@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.12.0
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.12.0)
+
+* (feat) Remove make:auth in favor of doppar/foyer by [@techmahedy](https://github.com/techmahedy) in [#436](https://github.com/doppar/framework/pull/436)
+* Discover package launchers automatically by [@techmahedy](https://github.com/techmahedy) in [#437](https://github.com/doppar/framework/pull/437)
+
 ## v4.11.3
 
 _Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.3)

@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/ai`](https://github.com/doppar/ai) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.1.2
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/ai/releases/tag/v4.1.2)
+
+* ci: test on PHP 8.6 by [@techmahedy](https://github.com/techmahedy) in [#47](https://github.com/doppar/ai/pull/47)
+* Register the launcher for package discovery by [@techmahedy](https://github.com/techmahedy) in [#48](https://github.com/doppar/ai/pull/48)
+
 ## v4.1.0
 
 _Released September 26, 2026_ · [View on GitHub](https://github.com/doppar/ai/releases/tag/v4.1.0)
