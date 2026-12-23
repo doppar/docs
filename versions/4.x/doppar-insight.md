@@ -21,21 +21,13 @@ The `Overview` screen combines recent request activity, latency, and error trend
 ![Insight overview dashboard](/insight-profiler.png)
 
 ## Installation
-You may install Doppar Insight via Composer.
+New applications already include Doppar Insight as a development dependency. To add it to an existing application, install it via Composer:
 
 ```bash
-composer require doppar/insight
+composer require --dev doppar/insight
 ```
 
-### Register Launcher
-Next, register the Insight launcher so Doppar can bootstrap the profiler. Open your `runtime/config/app.php` file and add the launcher to the `launchers` array.
-
-```php
-'launchers' => [
-    // Other launchers...
-    \Doppar\Insight\ProfilerLauncher::class,
-],
-```
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ### Publish Configuration
 Now publish the Insight configuration so you can adjust retention and enable or disable the profiler when needed.
@@ -48,6 +40,8 @@ This command publishes `runtime/config/insight.php`. From there you can control 
 
 ## Production Usage
 Insight is best suited for development, staging, and short-lived debugging sessions. Because it can collect request details, exception context, session data, logs, queries, and cross-request history, it should not remain enabled for normal public production traffic.
+
+As a development dependency, Insight is left out when you deploy with `composer install --no-dev`. If your application still has `doppar/insight` under `require`, run `composer require --dev doppar/insight` to move it.
 
 If you need Insight on a live server, use it as a temporary internal debugging tool only:
 

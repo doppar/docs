@@ -20,14 +20,7 @@ You may install Foyer via the composer require command:
 composer require doppar/foyer
 ```
 
-### Register Launcher
-Next, register the Foyer launcher so that Doppar knows its command. Open your `runtime/config/app.php` file and add the `FoyerLauncher` to the launchers array:
-```php
-'launchers' => [
-    // Other launchers
-    \Doppar\Foyer\FoyerLauncher::class,
-],
-```
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ### Run the Installer
 Now run the installer. It asks whether you want Ripple or Inertia, which frontend framework to use with Inertia, and whether people have to confirm their email address:
@@ -61,7 +54,7 @@ When a file it needs to extend looks different from a new application, such as `
 The migration stores the email addresses of existing users in lowercase, because people may log in with any mix of capitals. An address is left as it is when its lowercase form belongs to another user.
 
 ### Removing the Package
-The package is only needed to run the installer. When you are done, remove `FoyerLauncher` from `runtime/config/app.php` and then remove the package:
+The package is only needed to run the installer. When you are done, remove the package:
 ```bash
 composer remove doppar/foyer
 ```

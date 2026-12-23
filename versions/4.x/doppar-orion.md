@@ -21,16 +21,7 @@ To get started with the Doppar Orion Process component, simply install it via Co
 composer require doppar/orion
 ```
 
-Doppar does not support package auto-discovery, you need to manually register the launcher to enable the Process facade.
-
-In your `runtime/config/app.php` (or equivalent configuration file), add the following to the launchers array:
-```php
-'launchers' => [
-    // Other launchers
-    \Doppar\Orion\OrionLauncher::class,
-],
-```
-Once installed and registered, the Process facade will be available for use, giving you access to a rich set of tools for managing shell commands, pipelines, asynchronous processes, and concurrent execution within your Doppar application.
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register. The Process facade is available right away and gives you access to a rich set of tools for managing shell commands, pipelines, asynchronous processes, and concurrent execution within your Doppar application.
 
 ## Execute Process
 To invoke a process, you may use the `ping` and `execute` methods offered by the Process facade. The execute method will run the given command and wait for it to finish executing before returning a result instance. Let's take a look at how to invoke a basic, synchronous process and inspect its result:

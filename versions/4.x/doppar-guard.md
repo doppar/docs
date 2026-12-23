@@ -20,16 +20,7 @@ You may install Doppar Guard via the composer require command:
 composer require doppar/guard
 ```
 
-Doppar does not support package auto-discovery, so you need to manually register the service launcher to enable the `Guard` facade. In your `runtime/config/app.php`, add the following to the launchers array:
-
-```php
-'launchers' => [
-    // Other launchers...
-    \Doppar\Authorizer\GuardLauncher::class,
-],
-```
-
-Once installed and registered, the `Guard` facade will be available for use, giving you access to a rich set of tools for managing authorization.
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register. The `Guard` facade is available right away and gives you access to a rich set of tools for managing authorization.
 
 ## Basic Ability Checks
 

@@ -594,3 +594,11 @@ A primary key set in a `before_created` hook, such as a UUID, is now saved even 
 `php pool make:auth` is no longer part of the framework. Use [Doppar Foyer](/versions/4.x/doppar-foyer) to add login, registration, two-factor authentication and an account dashboard. The authentication question of `php pool package:install` now installs Foyer too.
 
 Applications that already use the files from `make:auth` keep working, because those files belong to the application.
+
+### Launchers of packages are found automatically
+
+Doppar now loads the launchers of installed packages [without listing them](/versions/4.x/launchers#package-discovery) in `runtime/config/app.php`. Nothing has to change in your application: a launcher that is still listed is loaded once, where you list it.
+
+To clean up, update your Doppar packages first, because older releases do not name their launcher yet. Then remove their launchers from the `launchers` array. `php pool package:discover` shows which packages were found.
+
+If you installed a package but left its launcher out on purpose, add the package to `extra.doppar.dont-discover` in your `composer.json`.

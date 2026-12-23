@@ -36,15 +36,7 @@ You may install Doppar Flarion via the `composer require` command:
 composer require doppar/flarion
 ```
 
-## Register Launcher
-Next, register the Flarion launcher so that Doppar can initialize it properly. Open your `runtime/config/app.php` file and add the `FlarionLauncher` to the launchers array:
-```php
-'launchers' => [
-    // Other launchers...
-    \Doppar\Flarion\FlarionLauncher::class,
-],
-```
-This step ensures that Doppar knows about Flarion and can load its functionality when the application boots.
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ## Publish Configuration
 Now we need to publish the configuration files by running this pool command.

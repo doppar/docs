@@ -34,16 +34,7 @@ You may install Doppar Compass via the composer require command:
 composer require doppar/compass
 ```
 
-### Register Launcher
-Next, register the Compass launcher so that Doppar can initialize it properly. Open your `runtime/config/app.php` file and add the `CompassLauncher` to the launchers array:
-```php
-'launchers' => [
-    // Other launchers
-    \Doppar\Compass\CompassLauncher::class,
-],
-```
-
-This step ensures that Doppar knows about Compass and can load its functionality when the application boots.
+Doppar [finds the launcher by itself](/versions/4.x/launchers#package-discovery), so there is nothing to register.
 
 ### Publish Configuration
 Now we need to publish the configuration file by running this pool command.

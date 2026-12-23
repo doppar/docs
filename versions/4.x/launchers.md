@@ -114,15 +114,70 @@ This creates a class that extends `Phaseolies\Launchers\ServiceLauncher` and inc
 
 ### Add Your launcher to `runtime/config/app.php`
 
-Application and package launchers are registered through the `launchers` array in `runtime/config/app.php`.
+The launchers of your application are registered through the `launchers` array in `runtime/config/app.php`.
 
 ```php
 'launchers' => [
+    \App\Launchers\AppLauncher::class,
     \App\Launchers\BillingLauncher::class,
 ],
 ```
 
 Once listed there, Doppar will include the launcher during application startup.
+
+### Package Discovery
+
+Launchers of installed packages are not listed. A package names them in its `composer.json`, and Doppar loads them as soon as Composer has installed the package:
+
+```json
+"extra": {
+    "doppar": {
+        "launchers": [
+            "Vendor\\PackageName\\PackageLauncher"
+        ]
+    }
+}
+```
+
+After `composer remove`, the launcher is gone too. The list is kept in `storage/framework/cache/packages.php` and is rebuilt whenever the installed packages or your `composer.json` change, so you never have to clear it. To see what was found, run:
+
+```bash
+php pool package:discover
+```
+
+New applications also run this step at the end of every `composer install`, `update`, `require` and `remove`, through the `post-autoload-dump` script in `composer.json`:
+
+```json
+"scripts": {
+    "post-autoload-dump": [
+        "Phaseolies\\Installer::postAutoloadDump"
+    ]
+}
+```
+
+The script is optional. Without it, the list is rebuilt by the first request or console command.
+
+### Loading Order
+
+Doppar registers its own launchers first, then the discovered ones, and then those in `runtime/config/app.php`, in the order you list them. A service that one of your launchers binds therefore replaces the one of a package, also when the package uses a [ghostable launcher](#ghostable-launchers).
+
+If you list the launcher of a package yourself, it is loaded once, at the place where you list it. Do this when one package has to load after another.
+
+### Turning Discovery Off
+
+To install a package without loading its launcher, name the package in the `composer.json` of your application:
+
+```json
+"extra": {
+    "doppar": {
+        "dont-discover": [
+            "doppar/queue"
+        ]
+    }
+}
+```
+
+Use `"*"` to turn discovery off for all packages. You can still list their launchers in `runtime/config/app.php`.
 
 ## Working With the Container
 
