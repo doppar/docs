@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.11.3
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.3)
+
+* fix: resolve aliases registered by ghost-loaded launchers by [@techmahedy](https://github.com/techmahedy) in [#435](https://github.com/doppar/framework/pull/435)
+
 ## v4.11.2
 
 _Released December 16, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.11.2)

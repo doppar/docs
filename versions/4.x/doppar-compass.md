@@ -235,7 +235,18 @@ $table->fullText(['title', 'body']);
 
 If your fields have different weights, MySQL also needs one full-text index per field. The `compass:index` command adds them for you. MySQL ignores very common words and, by default, words shorter than three letters.
 
-PostgreSQL works without an index, but large tables need one. SQLite needs its FTS5 extension, and Compass creates everything else on the first search.
+> MySQL blocks writes to the table while it builds a full-text index. On a large table, create it at a quiet time.
+
+PostgreSQL works without an index, but large tables need one. Create it with the same command:
+```bash
+php pool compass:index Post
+```
+
+The command stores the prepared text of your records in a separate table, whose name starts with `compass_text_`. Database triggers keep that table up to date, and your application can keep writing while the command runs. The table takes extra disk space, which can be more than the size of the original table when the text is long. Run the command again after you change the searchable fields or recreate the table.
+
+> `$table->fullText()` also works on PostgreSQL, but a search that matches many records is much slower than with `compass:index`. If you ran `compass:index` with Compass 4.0.2 or earlier, run it again to get the faster index.
+
+SQLite needs its FTS5 extension, and Compass creates everything else on the first search.
 
 ### Meilisearch Driver
 Add the address and key of your server to `env.toml`:
@@ -244,6 +255,8 @@ COMPASS_DRIVER = "meilisearch"
 MEILISEARCH_HOST = "http://127.0.0.1:7700"
 MEILISEARCH_KEY = "your-key"
 ```
+
+> If you created an index with Compass 4.0.2 or earlier, run `compass:index` for the model once. Without it, Meilisearch counts and paginates only the first 1,000 results.
 
 ### Typesense Driver
 Add the address and key of your server to `env.toml`:
@@ -289,20 +302,55 @@ The index files are stored in `storage/compass`. Filters and sorting run on your
 
 > Each server keeps its own index files, so do not use this driver when your application runs on several servers.
 
-## Keeping the Index Up to Date
-Compass updates the index whenever a searchable model is created, updated, deleted or restored. Inside a database transaction it waits for the commit, so records that are rolled back never appear in the results.
+This driver suits small and medium tables. Every search reads all of its matches before it returns a page, so with more than about 100,000 records choose the `database` driver or a search server.
 
-> Search engines process changes in the background, so a change can take a moment to appear in the results. With Elasticsearch this is about one second by default. The `database` driver has no delay.
+## Keeping the Index Up to Date
+A search engine keeps its own copy of your records, called the index. Your database holds the real data, and the index is only used for searching. Compass updates the index for you whenever a searchable model changes:
+
+| Change | What happens to the index |
+| --- | --- |
+| `Post::create([...])` | The record is added, so it can be found. |
+| `$post->update([...])` | The old copy is replaced, so only the new text is found. |
+| `$post->delete()` | The record is removed, so it is no longer found. |
+| `$post->restore()` | A soft deleted record is added again. |
+
+> Search engines process changes in the background, so a change can take a moment to appear in the results. With Elasticsearch this is about one second by default.
+
+The `database` driver has no separate index. It searches your table directly, so its results are always up to date and nothing in this section is needed for it.
+
+### Database Transactions
+Inside a database transaction, Compass waits for the commit before it updates the index. If the transaction is rolled back, the index is not changed, so a record that was never saved cannot appear in the results:
+```php
+use Phaseolies\Support\Facades\DB;
+
+DB::beginTransaction();
+
+Post::create(['title' => 'Doppar framework', 'body' => 'Fast']);
+
+DB::rollBack(); // the post is not saved and not indexed
+```
+
+This also means that a record you create inside a transaction can only be found after the commit.
 
 ### Bulk Operations
-Bulk operations such as `saveMany()`, or an `update()` on a query, do not fire model hooks. Refresh those records yourself with the `Compass` facade:
+An `update()` or `delete()` on a query, and bulk methods such as `saveMany()`, do not fire [model hooks](/versions/4.x/hooks), so Compass does not notice the change. For a query, call `withHooks()` to keep the index up to date:
+```php
+Post::query()
+    ->where('user_id', 5)
+    ->withHooks()
+    ->update(['status' => 'published']);
+```
+
+This loads and saves every matching record one by one. For a large number of records, run the bulk query first and then refresh them with the `Compass` facade:
 ```php
 use Doppar\Compass\Facades\Compass;
+
+Post::query()->where('user_id', 5)->update(['status' => 'published']);
 
 Compass::sync(Post::query()->where('user_id', 5)->get());
 ```
 
-If you only have the primary keys, use `syncKeys()`:
+After a bulk delete the records can no longer be loaded, so pass their primary keys to `syncKeys()` instead. Keys that no longer exist in the database are removed from the index:
 ```php
 Compass::syncKeys(Post::class, [1, 2, 3]);
 ```
@@ -327,7 +375,21 @@ Now run a worker for that queue:
 php pool queue:run --queue=search
 ```
 
-The worker reads each record again before indexing it, so a job that runs late still stores the latest version.
+The worker reads each record again before indexing it, so a job that runs late still stores the latest version. A job that fails is tried again after 10 seconds, then after 1, 5, 15 and 60 minutes.
+
+### When the Search Engine Is Down
+Saving a record never fails because the search engine is down. The record is stored in your database, and Compass writes the error to your log.
+
+What happens to the index depends on the queue. With the queue enabled, the change is indexed once the search engine is back. Without it, the change is missing from the index, and the request waits until the connection times out. Use the queue for every external search engine in production.
+
+To index changes that were missed, import the model again:
+```bash
+php pool compass:import Post
+```
+
+An import adds and updates records, but it does not remove records that were deleted during the outage. Use `--fresh` to rebuild the index completely. The index is empty at first, so searches are incomplete until the import finishes.
+
+> Searching, `compass:import` and `Compass::sync()` still throw a `DriverException` when the search engine cannot be reached. An import first tries again for about 30 seconds.
 
 ## Customizing the Index
 You can override the following methods on a searchable model. The `database` driver searches the table directly, so these methods have no effect there and every indexed field must be a column.
