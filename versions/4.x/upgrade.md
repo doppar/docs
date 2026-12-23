@@ -588,3 +588,9 @@ User::where('id', 5)->update(['name' => 'Jane']);
 ```
 
 A primary key set in a `before_created` hook, such as a UUID, is now saved even when it is not in `$creatable`.
+
+### `make:auth` was removed
+
+`php pool make:auth` is no longer part of the framework. Use [Doppar Foyer](/versions/4.x/doppar-foyer) to add login, registration, two-factor authentication and an account dashboard. The authentication question of `php pool package:install` now installs Foyer too.
+
+Applications that already use the files from `make:auth` keep working, because those files belong to the application.

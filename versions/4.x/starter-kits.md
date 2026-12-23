@@ -9,7 +9,8 @@ meta:
 ## Starter kits
 To give you a head start building your new Doppar application, we are happy to offer application starter kits. These starter kits give you a head start on building your next Doppar application, and include the layouts, and extending views you need to start developmen.
 
-This is the base layout file that your pages will extend. It defines the overall structure of your HTML document, including areas for dynamic title, styles, content, and scripts.
+### Login and Dashboard
+[Doppar Foyer](/versions/4.x/doppar-foyer) adds login, registration, password reset, two-factor authentication and an account dashboard to your application. Its pages are built with Ripple, React, Vue or Svelte, and all of the code is yours to change.
 
 ### Base Layout
 This is the base layout file that your pages will extend. It defines the overall HTML document structure including areas for dynamic title, styles, content, and scripts. Notice that styles and scripts use `#slot` — this means any view or partial anywhere in the page can inject assets directly into the correct location in the document without needing to pass them up through the template hierarchy manually.

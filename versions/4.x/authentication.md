@@ -9,22 +9,23 @@ meta:
 ## Authentication
 Authentication is a fundamental part of building secure web applications. It provides a reliable way to identify users, manage authenticated sessions, and control access to protected areas of your application. Doppar provides a complete authentication system that simplifies these common requirements while giving developers the flexibility to customize authentication flows to fit their application.
 
-Doppar includes built-in authentication scaffolding that can generate the essential routes, controllers, views, and middleware needed to get started with user authentication. It also provides a convenient Auth facade and auth() helper for handling common authentication operations such as verifying credentials, logging users in and out, retrieving the currently authenticated user, and managing persistent sessions with "Remember Me".
+With [Foyer](/versions/4.x/doppar-foyer), Doppar can generate the routes, pages, and middleware needed to get started with user authentication. The framework itself provides a convenient Auth facade and auth() helper for handling common authentication operations such as verifying credentials, logging users in and out, retrieving the currently authenticated user, and managing persistent sessions with "Remember Me".
 
 Authentication can be configured around one or multiple user types through Doppar's actor-based authentication system. Multiple actors allow applications to independently authenticate different types of users, such as regular users and administrators, while keeping their sessions, cookies, and authentication state isolated from one another.
 
 For applications that require an additional layer of account protection, Doppar also provides built-in Two-Factor Authentication (2FA) support based on TOTP. This allows you to integrate authenticator apps, recovery codes, QR-code provisioning, and verification into your existing authentication workflow.
 
 ## Generate Scaffolding
-To generate the authentication system, simply run the following command in your terminal:
+To generate the authentication system, install [Doppar Foyer](/versions/4.x/doppar-foyer) and [register its launcher](/versions/4.x/doppar-foyer#register-launcher). Then run the following command in your terminal:
 ```bash
-php pool make:auth
+php pool auth:install
 ```
-This will scaffold the essential authentication logic into your application, including:
+This adds a complete authentication system to your application, with pages in Ripple, React, Vue or Svelte:
 
-- Login and logout routes
-- Controllers for handling authentication
-- Basic views
+- Login, registration and logout
+- Password reset and email verification
+- Two-factor authentication with recovery codes
+- A dashboard to manage the profile, the password and the logged-in devices
 - Middleware for route protection
 
 ## Model Configuration
