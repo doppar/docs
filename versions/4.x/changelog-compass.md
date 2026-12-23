@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/compass`](https://github.com/doppar/compass) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.0.3
+
+_Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/compass/releases/tag/v4.0.3)
+
+* Make indexing and search reliable at scale and during outages by [@techmahedy](https://github.com/techmahedy) in [#4](https://github.com/doppar/compass/pull/4)
+
 ## v4.0.2
 
 _Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/compass/releases/tag/v4.0.2)
