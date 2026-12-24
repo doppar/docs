@@ -19,12 +19,13 @@ meta:
   - [Environment File Converted to TOML](#environment-file-converted-to-toml)
   - [Mail Transport Switched to Symfony Mailer](#mail-transport-switched-to-symfony-mailer)
   - [Checklist](#checklist)
-  - [Upgrading Within 4.9: Request and Response Changes](#upgrading-within-4x-request-and-response-changes)
-  - [Upgrading Within 4.9: Query Builder Input Validation](#upgrading-within-4-9-query-builder-input-validation)
-  - [Upgrading to 4.10: Database Facade](#upgrading-to-4-10-database-facade)
+  - [Upgrading Within 4.9: Request and Response Changes](#upgrading-within-49-request-and-response-changes)
+  - [Upgrading Within 4.9: Query Builder Input Validation](#upgrading-within-49-query-builder-input-validation)
+  - [Upgrading to 4.10: Database Facade](#upgrading-to-410-database-facade)
   - [Upgrading to 4.11: Error Handling Moved to Faultline](#upgrading-to-411-error-handling-moved-to-faultline)
   - [Upgrading Within 4.11: Uploads, Validation and Cookies](#upgrading-within-411-uploads-validation-and-cookies)
   - [Upgrading to 4.12: Foyer and Package Discovery](#upgrading-to-412-foyer-and-package-discovery)
+  - [Upgrading to Queue 4.3: Monitoring Tables](#upgrading-to-queue-43-monitoring-tables)
 
 ## Upgrade Guide
 
@@ -605,3 +606,28 @@ Doppar now loads the launchers of installed packages [without listing them](/ver
 To clean up, update your Doppar packages first, because older releases do not name their launcher yet. Then remove their launchers from the `launchers` array. `php pool package:discover` shows which packages were found.
 
 If you installed a package but left its launcher out on purpose, add the package to `extra.doppar.dont-discover` in your `composer.json`.
+
+## Upgrading to Queue 4.3: Monitoring Tables
+
+This applies only if you use the [Doppar Queue](/versions/4.x/doppar-queue) package.
+
+### Publish the new migrations
+
+Queue 4.3 adds the `queue_workers` and `queue_controls` tables, and an index on `queue_jobs` that keeps workers fast when many jobs are waiting. Publish the migrations and run them:
+
+```bash
+php pool vendor:publish --launcher="Doppar\Queue\QueueLauncher"
+php pool migrate
+```
+
+Files you already published are not overwritten. Until you migrate, workers keep running jobs, but [monitoring and control](/versions/4.x/doppar-queue#monitoring-and-control) is not available on the `database` connection. The `redis` connection needs no migration.
+
+On a very large `queue_jobs` table, creating the index can block new jobs for a moment, so run the migration at a quiet time.
+
+### `failed()` receives a different exception for jobs with a timeout
+
+A job with a `timeout` runs in its own process. Its `failed()` method now receives a `JobProcessException` with the real message, class and trace, instead of a general "exited with code 1" error. Use `JobProcessException::classOf($exception)` to [check the original class](/versions/4.x/doppar-queue#per-job-execution-timeouts).
+
+### `catch()` of a job chain runs once
+
+The `catch()` callback of a chain used to run on every failed attempt, even when a retry succeeded. It now runs once, when a job has used up its attempts.
