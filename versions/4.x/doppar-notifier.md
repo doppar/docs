@@ -826,6 +826,8 @@ sudo supervisorctl update
 sudo supervisorctl start notification-worker:*
 ```
 
+Run [`php pool queue:restart`](/versions/4.x/doppar-queue#restart-workers) after each deployment (queue v4.3.0), so that the workers pick up your new code.
+
 ### Monitor Workers
 Check the status of your notification workers:
 ```bash

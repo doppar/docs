@@ -39,6 +39,12 @@ This creates two tables:
 - `queue_jobs` - Stores pending and processing jobs
 - `failed_jobs` - Stores failed jobs for debugging
 
+From **v4.3.0** it also creates two tables for [monitoring and control](#monitoring-and-control):
+- `queue_workers` - Stores the state of running workers
+- `queue_controls` - Stores paused queues and restart requests
+
+> Upgrading from an earlier version? Publish the migrations again and run `php pool migrate`. Until you do, workers keep running jobs as before and only the monitoring features are unavailable. The new migrations also add an index to `queue_jobs` that keeps claiming fast when many jobs are waiting.
+
 > These tables are only used by the `database` connection. If you use the [Redis driver](#redis-driver), jobs and failed jobs live in Redis and the tables stay unused.
 
 ## Quick Start
@@ -174,6 +180,18 @@ class SendEmailJob extends Job
     }
 }
 ```
+A job with a timeout runs in its own process. From v4.3.0, an exception thrown there reaches the failed job record and the `failed()` method with its real message, class, location and trace. The exception passed to `failed()` is a `Doppar\Queue\Exceptions\JobProcessException`, because the original object cannot leave that process. Read the original class from it:
+```php
+use Doppar\Queue\Exceptions\JobProcessException;
+
+public function failed(\Throwable $exception): void
+{
+    if (JobProcessException::classOf($exception) === PaymentDeclined::class) {
+        // ...
+    }
+}
+```
+
 All available Queueable properties can be used `together`, `partially`, or `individually`, depending on the needs of the job.
 
 ### Job Execution Context
@@ -361,6 +379,8 @@ return [
             'connection' => null,           // database connection; null uses your default
             'table' => 'queue_jobs',
             'failed_table' => 'failed_jobs',
+            'workers_table' => 'queue_workers',     // v4.3.0
+            'controls_table' => 'queue_controls',   // v4.3.0
             'lease' => 90,
         ],
 
@@ -551,6 +571,155 @@ Queue::stats('emails');
 
 `Queue::size('emails')` counts ready and delayed jobs together. To list the queues that currently hold jobs, use `Queue::connection()->queues()`. The same numbers are shown by `php pool queue:monitor`.
 
+## Monitoring and Control
+> **Available from v4.3.0**
+
+The queue can be watched and controlled from your application, for example to build an admin page or send alerts. This works on the `database` and `redis` connections. The `memory` driver supports it only inside its own process.
+
+### Queue Wait Time
+Sometimes you need to know whether your workers are keeping up with the jobs. The `waitTime` method returns how many seconds the next job of a queue has been ready to run:
+```php
+use Doppar\Queue\Facades\Queue;
+
+$seconds = Queue::waitTime('emails');
+```
+
+If no job is ready, the method returns `null`. A wait time that keeps growing means the queue needs more workers.
+
+### Listing Workers
+Each worker started with `queue:run` reports its state every 5 seconds and whenever it starts a job. The `workers` method returns one record for each worker:
+```php
+use Doppar\Queue\Facades\Queue;
+
+foreach (Queue::workers() as $worker) {
+    echo "{$worker->host}: {$worker->status()}";
+}
+```
+
+The `status` method returns one of these values:
+| Status | Meaning |
+| ------ | ------- |
+| `idle` | The worker is waiting for a job |
+| `busy` | The worker is running a job |
+| `paused` | Every queue of the worker is paused |
+| `stalled` | The worker has been running a job without a `timeout` for longer than its lease, so another worker may start the same job. Set a `timeout` on the job or raise `lease` |
+| `lost` | The worker stopped reporting, usually because it was killed. It is removed from the list after a day |
+
+Each record also has these properties:
+| Property | Meaning |
+| -------- | ------- |
+| `host` | The server the worker runs on |
+| `pid` | The process ID of the worker |
+| `queues` | The queues the worker serves |
+| `processed` | The number of jobs the worker has run since it started, including failed ones |
+| `failed` | The number of those jobs that failed |
+| `memory` | The memory used by the worker, in bytes |
+| `jobClass` | The class of the running job, or `null` |
+| `jobStartedAt` | The time the running job started, or `null` |
+
+### Pausing a Queue
+You may need to stop a queue for a while, for example when an external service is down. The `pause` method stops workers from taking new jobs from a queue:
+```php
+use Doppar\Queue\Facades\Queue;
+
+Queue::pause('emails');
+```
+
+Workers notice the pause within a few seconds and finish the job they are running first. Jobs can still be dispatched to a paused queue, and a worker that serves several queues continues with the others.
+
+### Resuming a Queue
+The `resume` method lets workers take jobs from a paused queue again:
+```php
+Queue::resume('emails');
+```
+
+### Listing Paused Queues
+To find out which queues are paused, use the `pausedQueues` method. It returns an array of queue names:
+```php
+$queues = Queue::pausedQueues();
+```
+
+### Restarting Workers
+Workers keep your code in memory, so they continue to run the old version after a deployment. The `restartWorkers` method asks them to restart:
+```php
+Queue::restartWorkers();
+```
+
+Each worker stops after its current job, and your [process manager](#production-setup) starts it again with the new code.
+
+### Browsing Failed Jobs
+When you have many failed jobs, loading all of them at once can use a lot of memory. The `failedPage` method returns one page of failed jobs, newest first:
+```php
+use Doppar\Queue\Facades\Queue;
+
+$jobs = Queue::failedPage(limit: 50);
+```
+
+To get the next page, pass the cursor of the last job you received:
+```php
+$next = Queue::failedPage(limit: 50, after: end($jobs)->cursor());
+```
+
+You can also limit the result to a single queue:
+```php
+$jobs = Queue::failedPage(limit: 50, queue: 'emails');
+```
+
+### Looping Through Failed Jobs
+To go through every failed job, use the `eachFailed` method. It reads the jobs in small batches, so it is safe to use on a long list:
+```php
+foreach (Queue::eachFailed() as $failed) {
+    echo $failed->summary()->jobClass;
+}
+```
+
+The `summary` method reads the job class without unserializing the job.
+
+### Retrying a Failed Job
+The `retryFailed` method puts a failed job back on its queue. Pass the ID of the failed job:
+```php
+Queue::retryFailed($failed->id);
+```
+
+It returns `false` when the job could not be queued again. If two people retry the same job at the same moment, it is queued only once.
+
+### Selecting a Connection
+The methods above use your default connection. To use another one, pass its name as the `connection` argument:
+```php
+$workers = Queue::workers(connection: 'redis');
+```
+
+### Signals
+The queue emits a [signal](/versions/4.x/signals) at every step of a job, so your application can react to it. For example, you can write a log entry when a job fails. Register the listener in the `launch()` method of a launcher:
+```php
+use Doppar\Queue\Signals\JobFailed;
+use Phaseolies\Support\Facades\Log;
+use Phaseolies\Support\Facades\Signal;
+
+Signal::on(JobFailed::class, function (JobFailed $signal) {
+    Log::error("{$signal->jobClass} failed: {$signal->exception->getMessage()}");
+});
+```
+
+The queue emits the following signals:
+| Signal | Emitted when | Useful properties |
+| ------ | ------------ | ----------------- |
+| `JobQueued` | A job was stored | `priority`, `queuedAt`, `availableAt` |
+| `JobStarted` | A worker is about to run it | `attempt`, `tries`, `waited` (seconds) |
+| `JobProcessed` | It finished | `attempt`, `runtime` (milliseconds) |
+| `JobReleased` | An attempt failed and it will be retried | `attempt`, `delay`, `exception` |
+| `JobFailed` | It used up its attempts | `failedId`, `exception`, `exceptionClass` |
+| `JobLeaseLost` | The attempt ended after its lease ran out | `attempt`, `runtime` |
+| `FailedJobRetried` | A failed job was queued again | `failedId`, `previousJobId` |
+| `WorkerStarted`, `WorkerHeartbeat`, `WorkerStopped` | A worker starts, reports in, or stops | `worker` |
+| `QueuePaused`, `QueueResumed` | A queue is paused or resumed | `queue` |
+
+The job signals also carry `connection`, `queue`, `jobId` and `jobClass`. To receive all of them with one listener, listen for `Doppar\Queue\Signals\JobSignal`.
+
+A listener that throws never affects the job. On the `database` connection, a job pushed inside a transaction is announced after the commit, and not at all when the transaction is rolled back.
+
+> Listeners run inside the worker, between jobs. Keep them fast.
+
 ## Custom Drivers
 > **Available from v4.1.0**
 
@@ -579,6 +748,8 @@ The driver receives the connection's config, including its `name`, and a `$clock
 - A job with a unique key is refused while another job with the same key is waiting or running.
 
 The package's own test suite checks all of these for every built-in driver with one shared test class, `QueueDriverContract` in the package's `tests/Contract` directory. It is a good starting point: extend it, implement `makeDriver()`, and the same checks run against your driver.
+
+From v4.3.0, a driver can also implement `Doppar\Queue\Contracts\MonitorableDriver` to support [monitoring and control](#monitoring-and-control). This is optional: without it, jobs run as usual and `Queue::isMonitorable()` returns `false`.
 
 ## Testing
 > **Available from v4.1.0**
@@ -683,7 +854,7 @@ Drain::conduct([
 ->catch(fn($job, $ex, $index) => Log::error($ex))
 ->dispatch();
 ```
-The `catch` callback is executed with:
+The `catch` callback is executed once, when a job in the chain has used up its attempts, with:
 - `$job` — the job that failed
 - `$ex` — the thrown exception
 - `$index` — position of the failed job in the chain
@@ -828,6 +999,8 @@ The following diagram illustrates how Doppar handles single jobs and job chains,
                   │ │ retryAfter / │      │ • Delete from    │
                   │ │ backoff      │      │   the queue      │
                   │ └──────────────┘      │                  │
+                  │                       │ • Call catch()   │
+                  │                       │   of the chain   │
                   │                       │ • Call failed()  │
                   │                       │   callback       │
                   │                       └──────────────────┘
@@ -934,13 +1107,42 @@ php pool queue:retry --connection=redis
 
 A retried job starts again with a fresh attempt count. From v4.1.0, a failed [unique job](#unique-jobs) is not retried while an identical one is already queued, and it stays in the failed list.
 
+### Pause and Resume a Queue
+Stops workers from taking jobs of a queue, and lets them continue later. Jobs can still be dispatched to a paused queue. These commands are available from v4.3.0.
+```bash
+# Pause a queue
+php pool queue:pause --queue=emails
+
+# Resume a queue
+php pool queue:resume --queue=emails
+
+# Target another connection
+php pool queue:pause --queue=emails --connection=redis
+```
+
+### Restart Workers
+Asks the running workers of a connection to stop after their current job, so your process manager starts them again with fresh code. Run it after each deployment, once for every connection that has workers. This command is available from v4.3.0.
+
+Restart the workers of the default connection
+```bash
+php pool queue:restart
+```
+
+Restart the workers of another connection
+```bash
+php pool queue:restart --connection=redis
+```
+
 ### Monitor Queue Statistics
 Displays statistics for every queue that holds jobs, plus the number of failed jobs. Useful for monitoring queue health and performance.
-```bash
-# Monitor all queues
-php pool queue:monitor
 
-# v4.1.0 - monitor another connection
+Monitor all queues
+```bash
+php pool queue:monitor
+```
+
+`v4.1.0` - monitor another connection
+```bash
 php pool queue:monitor --connection=redis
 ```
 
@@ -950,6 +1152,9 @@ From v4.1.0 the table has these columns:
 | **Ready** | Jobs a worker can take right now |
 | **Delayed** | Jobs waiting for their delay or retry backoff |
 | **Processing** | Jobs currently held by a worker |
+| **Status** *(v4.3.0)* | `running` or `paused` |
+
+From v4.3.0 it also lists the workers with their status, current job, processed and failed counts, and memory.
 
 ## Production Setup
 To run Doppar queue workers in production reliably, it’s recommended to use Supervisor to manage worker processes. Supervisor ensures that workers automatically restart if they fail and allows you to run multiple processes in parallel.
@@ -979,6 +1184,7 @@ sudo supervisorctl update
 sudo supervisorctl start queue-worker:*
 ```
 
+Add `php pool queue:restart` to your deployment script (v4.3.0), so that workers pick up the new code.
 
 ### Choosing a Backend for Production
 The `database` connection is simple and works well for moderate volume. For high volume or many workers, use the [Redis driver](#redis-driver) (v4.1.0): it takes the queue load off your database and handles many workers well.

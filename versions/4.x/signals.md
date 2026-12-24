@@ -324,7 +324,7 @@ Listeners are registered once and live as long as the process. Pending signals a
 
 ## Limitations
 
-- Signals are **synchronous**. There is no built-in queue; to process a signal in the background, have a listener dispatch a job after the commit.
+- Signals are **synchronous**. There is no built-in queue; to process a signal in the background, have a listener dispatch a job after the commit. The queue package emits [its own signals](/versions/4.x/doppar-queue#signals) for jobs and workers.
 - Only transactions started through Doppar (`DB::transaction()`, `DB::beginTransaction()`, `#[Transaction]`) are tracked. A transaction opened directly on a raw PDO object is not seen.
 - A signal waits for one connection's transaction, see [`Multiple Connections`](#multiple-connections).
 

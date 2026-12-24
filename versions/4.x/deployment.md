@@ -120,6 +120,14 @@ php pool config:clear
 
 By using these commands, you ensure that Doppar runs at peak performance in production environments, making the application faster and more efficient for users.
 
+## Restarting Queue Workers
+Queue workers keep your code in memory, so they continue to run the old version after a deployment. If you use the [Doppar Queue](/versions/4.x/doppar-queue) package, restart them as the last step of every deployment (available from queue v4.3.0):
+```bash
+php pool queue:restart
+```
+
+Each worker finishes its current job and stops, and your process manager, such as [Supervisor](/versions/4.x/doppar-queue#production-setup), starts it again with the new code. The command restarts the workers of the default connection. Add `--connection=redis` to restart the workers of another one.
+
 ## Debug Mode
 The debug option in your `runtime/config/app.php` configuration file controls the level of error information displayed to the user. By default, this option respects the value set in the `APP_DEBUG` environment variable, which is stored in your application's `env.toml` file.
 
