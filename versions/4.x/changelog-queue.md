@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/queue`](https://github.com/doppar/queue) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.3.0
+
+_Released December 24, 2026_ · [View on GitHub](https://github.com/doppar/queue/releases/tag/v4.3.0)
+
+* Add queue monitoring and control, and fix failure handling by [@techmahedy](https://github.com/techmahedy) in [#36](https://github.com/doppar/queue/pull/36)
+
 ## v4.2.1
 
 _Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/queue/releases/tag/v4.2.1)

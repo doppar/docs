@@ -1198,6 +1198,9 @@ sudo supervisorctl status queue-worker:*
 ```
 This displays all running worker processes, their current state, and uptime.
 
+### Dashboard and Alerts
+[Cynosure](/versions/4.x/doppar-cynosure) adds a dashboard with your queues, jobs and workers, and sends an email or a chat message when a queue becomes slow, jobs keep failing, or no worker is running.
+
 ### Automated Monitoring
 To keep track of queue statistics regularly, you can create a cron job that runs the Doppar queue monitor every 5 minutes:
 ```bash
