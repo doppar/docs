@@ -6,18 +6,6 @@ meta:
     content: Entity Builder
 ---
 
-  - [Query Using Builder](#query-using-builder)
-  - [Insertion and Update](#insertion-and-update)
-  - [Aggregation](#aggregation)
-  - [Querying Date Columns](#querying-date-columns)
-  - [Transform Entity Collection](#transform-entity-collection)
-  - [Pagination](#pagination)
-  - [Database Transactions](#database-transactions)
-  - [Row Locking](#row-locking)
-  - [Entity Join](#entity-join)
-  - [DB Query](#db-query)
-  - [Handling Multiple Database Connection](#handling-multiple-database-connection)
-
 ## Entity Builder
 Doppar introduces Entity Builder, a powerful, flexible, and model-free query builder designed for developers who want full control over their database interactions — without the need for predefined data models.
 
@@ -29,7 +17,17 @@ Built entirely within Doppar’s ecosystem, Entity Builder operates with zero th
 
 With Doppar Entity Builder, you get the freedom of raw SQL — with the clarity, power, and safety of Doppar.
 
-## Query Using Builder
+  - [Insertion and Update](#insertion-and-update)
+  - [Aggregation](#aggregation)
+  - [Querying Date Columns](#querying-date-columns)
+  - [Transform Entity Collection](#transform-entity-collection)
+  - [Pagination](#pagination)
+  - [Database Transactions](#database-transactions)
+  - [Row Locking](#row-locking)
+  - [Entity Join](#entity-join)
+  - [DB Query](#db-query)
+  - [Handling Multiple Database Connection](#handling-multiple-database-connection)
+
 ### Retrieving Data
 Doppar provides the `db()` helper to interact with your database connection according to the currently active driver and bucket configuration.
 Using this helper, you can easily query any table without relying on predefined models.
@@ -112,6 +110,14 @@ Actually this above query returns a collection object so you can directly fetch 
 db()->bucket('post')->first()?->title ?? 'defult';
 ```
 
+### firstOrAbort()
+The `firstOrAbort()` method returns the first record, or stops the request with a `404` response when there is none. Use it instead of checking the result for `null` yourself:
+```php
+db()->bucket('posts')->where('slug', $slug)->firstOrAbort();
+```
+
+To send another status code or message, pass them as `firstOrAbort(403, 'Not allowed')`. The response is the same as the one from [`abort()`](/versions/4.x/error-handling).
+
 ### GroupBy and OrderBy
 You can also use `groupBy()` and `orderBy()` to handle your records like
 ```php
@@ -120,6 +126,17 @@ db()->bucket('users')
     ->groupBy('name')
     ->get();
 ```
+
+### Grouping by Several Columns
+Pass more than one column to `groupBy()` to get a row for each combination of their values. This example counts the orders of each user per status:
+```php
+db()->bucket('orders')
+    ->selectRaw('user_id, status, COUNT(*) as total')
+    ->groupBy('user_id', 'status')
+    ->get();
+```
+
+An array works too, as in `groupBy(['user_id', 'status'])`. Calling `groupBy()` again adds to the columns you already grouped by.
 
 ### toSql()
 The toSql() method in Entity Builder is a useful tool when you want to inspect the raw SQL query that would be executed for a given Entity query. Instead of retrieving the results from the database, `toSql()` returns the SQL statement as a string, allowing you to debug or log the query before it's run. This is especially helpful during development when you need to understand how your query builder chain is being translated into SQL.
@@ -141,6 +158,8 @@ db()->bucket('users')->count();
 db()->bucket('users')->orderBy('id', 'desc')->groupBy('name')->count();
 db()->bucket('users')->where('active', true)->count();
 ```
+
+Reading a query never changes it. After `count()`, `first()`, `paginate()` or an aggregate such as `sum()`, you can keep using the same query with its own columns, order and limit.
 
 ### Newest and Oldest Records
 Doppar makes it convenient to retrieve the most recent or earliest records from a database using the `newest()` and `oldest()` query methods. These methods sort the results based on a specified column, with id being the default field if none is provided.
@@ -329,6 +348,15 @@ db()->bucket('users')
 ```
 This query returns all users whose name matches “jewel” in a case-insensitive way, by applying the `LOWER()` SQL function to both the column and the search term.
 
+### orWhereRaw()
+The `orWhereRaw()` method adds a raw condition with `OR` instead of `AND`. This example gets active users, and users with a long name:
+```php
+db()->bucket('users')
+    ->where('status', 'active')
+    ->orWhereRaw('LENGTH(name) > ?', [20])
+    ->get();
+```
+
 ### orderByRaw()
 The `orderByRaw()` method allows you to write a raw SQL ORDER BY clause directly into an Entity query. This is useful when you need advanced sorting logic that can't be easily represented using Entity’s fluent orderBy() method — such as ordering by multiple columns with different sort directions or using SQL functions.
 
@@ -372,6 +400,53 @@ This query:
 
 This is useful for generating reports, monthly user activity, or analytics dashboards.
 
+### having()
+The `having()` method filters the groups of a query, after `groupBy()` has built them. Use it for conditions on totals, since `where()` only sees single rows.
+
+This example gets the users who placed more than five orders:
+```php
+db()->bucket('orders')
+    ->selectRaw('user_id, COUNT(*) as total')
+    ->groupBy('user_id')
+    ->having('total', '>', 5)
+    ->get();
+```
+
+The first argument is a column or an alias you selected. An alias works the same on MySQL, PostgreSQL and SQLite. When you leave out the operator, `having('total', 5)` compares with `=`.
+
+Conditions are joined with `AND`. To join one with `OR`, use `orHaving()`.
+
+`count()`, `paginate()` and `exists()` only see the groups that are left. `update()`, `delete()`, `increment()` and `distinct()` work on rows and not on groups, so they throw a `LogicException` when the query has a `having()` condition.
+
+### havingRaw()
+The `havingRaw()` method takes the condition as raw SQL. Use it to filter by an aggregate that you do not select, or by an expression.
+
+Values for any `?` placeholders go in the second argument and are bound safely:
+```php
+db()->bucket('orders')
+    ->select('user_id')
+    ->groupBy('user_id')
+    ->havingRaw('SUM(price) > ?', [1000])
+    ->get();
+```
+
+The SQL is sent as you write it. PostgreSQL does not accept a selected alias here, so repeat the aggregate, as the example does.
+
+### orHaving()
+The `orHaving()` method keeps a group when it matches this condition or the ones before it. It takes the same arguments as `having()`.
+
+This example gets the users who placed more than five orders, or spent more than 1000:
+```php
+db()->bucket('orders')
+    ->selectRaw('user_id, COUNT(*) as total, SUM(price) as spent')
+    ->groupBy('user_id')
+    ->having('total', '>', 5)
+    ->orHaving('spent', '>', 1000)
+    ->get();
+```
+
+For a raw condition, use `orHavingRaw()`. It takes the same arguments as `havingRaw()`.
+
 ### exists()
 To check whether a specific row exists in your database, you can use the `exists()` function. This method returns a boolean value (true or false) based on whether the specified condition matches any records. Here's an example:
 ```php
@@ -391,6 +466,65 @@ The `orWhereIn()` method filters records where a column's value optionally match
 ```php
 db()->bucket('users')->orWhereIn('id', [1, 2, 4])->get();
 ```
+
+### whereIn() With a Subquery
+`whereIn()`, `orWhereIn()`, `whereNotIn()` and `orWhereNotIn()` also accept a query instead of an array. The database then compares the column with what that query returns, so you do not have to load the values first.
+
+This example gets the users who have a published post:
+```php
+db()->bucket('users')
+    ->whereIn('id', db()->bucket('posts')->select('user_id')->where('status', 'published'))
+    ->get();
+```
+
+The subquery must select exactly one column, otherwise an `InvalidArgumentException` is thrown. It can have its own conditions, joins, grouping, order and limit.
+
+> In SQL, `NOT IN` matches nothing when the list contains a `NULL`. If the selected column can be empty, add `whereNotNull()` to the subquery or use `whereNotExists()`.
+
+### whereColumn()
+The `whereColumn()` method compares two columns with each other instead of a column with a value. This example gets the posts that were changed after they were created:
+```php
+db()->bucket('posts')->whereColumn('updated_at', '>', 'created_at')->get();
+```
+
+When you leave out the operator, the columns are compared with `=`. Use `orWhereColumn()` to add the condition with `OR`.
+
+### whereExists()
+The `whereExists()` method keeps the rows for which a subquery finds at least one row. Use `whereColumn()` in the subquery to connect it to the outer query:
+```php
+db()->bucket('users')
+    ->whereExists(
+        db()->bucket('posts')
+            ->whereColumn('posts.user_id', 'users.id')
+            ->where('status', 'published')
+    )
+    ->get();
+```
+
+Write the table name in front of both columns, because the two tables can have columns with the same name.
+
+| Method | Keeps the rows for which the subquery |
+| --- | --- |
+| `whereExists()`, `orWhereExists()` | Finds a row |
+| `whereNotExists()`, `orWhereNotExists()` | Finds no row |
+
+### union()
+The `union()` method adds the rows of another query to the result and leaves out duplicates. Use `unionAll()` to keep duplicates, which is also faster.
+
+This example gets the names and emails of customers and suppliers as one list:
+```php
+db()->bucket('customers')
+    ->select('name', 'email')
+    ->union(db()->bucket('suppliers')->select('name', 'email'))
+    ->orderBy('name')
+    ->get();
+```
+
+Every query must select the same number of columns, in the same order. You can call `union()` more than once.
+
+What you write before `union()` belongs to the first query. What you write after it applies to the combined rows, so you can filter, sort, limit, group, count and paginate them like any other query.
+
+A union can only be read. `update()`, `delete()` and `increment()` throw a `LogicException`, and so do `hold()` and `freeze()` after `union()`. To lock rows, call them on the queries you combine.
 
 ### whereBetween()
 The `whereBetween()` method in Doppar lets you filter records where a column’s value falls within a specified range. It’s particularly useful for working with numeric values or date/time columns, such as filtering records created within a certain time frame.
@@ -845,6 +979,14 @@ db()->bucket('users')
     ]);
 ```
 
+An update or delete changes only the rows its query would return, so `orderBy()`, `limit()`, `offset()` and joins apply to it. For example, to delete the 100 oldest logs:
+```php
+db()->bucket('logs')
+    ->orderBy('id')
+    ->limit(100)
+    ->delete();
+```
+
 > Column names in `insert()`, `insertMany()`, `update()`, `upsert()` and `increment()`/`decrement()` must be plain identifiers (letters, digits and underscores, not starting with a digit). Any other name, including a table-qualified one such as `users.name`, throws an `InvalidArgumentException`, and so does an empty array. Validation stops SQL injection through column names, but it doesn't decide which columns a user may change. Don't pass `$request->all()` straight to `update()`. Pick the fields you allow.
 
 ## Upsert
@@ -903,6 +1045,8 @@ Result:
 
 Every record must have the same columns, and every column in the third argument must appear in the records. Otherwise `upsert()` throws an `InvalidArgumentException`.
 
+When the records contain only the unique columns, there is nothing to update, so existing rows stay as they are.
+
 ### Deleting Models
 To delete a record, you may call the delete method like this way.
 ```php
@@ -936,6 +1080,8 @@ To get the lowest value in a column (e.g., cheapest product):
 db()->bucket('post')->min('price');
 ```
 
+`max()` and `min()` return a number for numeric columns. For text and date columns they return the value itself, such as `2026-12-25 10:00:00`.
+
 ### Standard Deviation Calculation
 To compute the standard deviation of values in a column (useful for measuring variability):
 ```php
@@ -947,6 +1093,8 @@ To calculate the variance of values (a squared measure of data spread):
 ```php
 db()->bucket('post')->variance('price');
 ```
+
+`stdDev()` and `variance()` return the population values on every database.
 
 > Aggregate methods (`sum()`, `avg()`, `min()`, `max()`, `stdDev()`, `variance()` and `groupConcat()`) accept a column name, optionally table-qualified such as `products.price`, and throw an `InvalidArgumentException` for anything else. To aggregate an expression, use `selectRaw()`: `db()->bucket('product')->selectRaw('SUM(price * quantity) as total')->first()->total`.
 
@@ -1091,6 +1239,45 @@ This will give you the response like this
 
 The page number is read from the `page` query string value. Anything that is not a positive whole number, such as `?page=abc`, `?page=0` or `?page=-1`, is treated as page 1. A page past the last one returns an empty `data` array, and `from` and `to` are `0` whenever `data` is empty.
 
+## Pagination Without a Total
+`paginate()` counts every matching row to know the last page, which can be slow on a big table. The `browse()` method skips that count. It reads one row more than the page needs, and uses it to tell whether another page follows:
+```php
+db()->bucket('users')->orderBy('id')->browse(15);
+```
+
+Without an argument, a page has 15 rows. The page number is read from the `page` query string value, as with `paginate()`. The response has no `total`, `last_page` or `last_page_url`, and has `has_more` instead:
+```json
+{
+    "data": [
+        {
+            "id": 16,
+            "name": "Caden Jerde"
+        }
+    ],
+    "first_page_url": "http://example.com/users?page=1",
+    "next_page_url": "http://example.com/users?page=3",
+    "previous_page_url": "http://example.com/users?page=1",
+    "path": "http://example.com/users",
+    "from": 16,
+    "to": 30,
+    "per_page": 15,
+    "current_page": 2,
+    "has_more": true
+}
+```
+
+In a view, `paginator($data)->links()` shows only the "Previous" and "Next" buttons, because the number of pages is unknown. `linkWithJumps()` shows the same buttons.
+
+Choose the method by what the page has to show:
+
+| Method | Use it when |
+| --- | --- |
+| `paginate()` | You show page numbers or the total |
+| `browse()` | "Previous" and "Next" are enough |
+| `cursorPaginate()` | You only move forward, such as with infinite scrolling, or go very deep into a table |
+
+`browse()` still uses an offset, so pages far into a big table get slower. `cursorPaginate()` does not have that problem.
+
 ## Display Pagination in Views
 When working with paginated data in your views, Doppar provides two convenient methods to render pagination links. These methods allow you to display navigation controls for moving between pages, ensuring a smooth user experience.
 
@@ -1122,6 +1309,8 @@ Doppar provides a Bootstrap 5 pagination view by default. However, you can also 
 ```bash
 php pool publish:pagination
 ```
+
+Results of `browse()` always use `number.odo.php`, which then shows no page numbers. If you print `$paginator->lastPage()` in that file, check `$paginator->hasLastPage()` first, because the last page is unknown there.
 
 Once you modify the `jump.odo.php` and `number.odo.php` files, the changes will immediately reflect in your pagination view. This allows you to fully customize the appearance and behavior of the pagination links to align with your application's design and requirements. Feel free to update these files as needed to create a seamless and visually consistent user experience.
 
@@ -1285,7 +1474,7 @@ The lock clause is added after `LIMIT` and `OFFSET`, and depends on the driver:
 
 SQLite has no row locks: a write transaction locks the whole database, so both methods add nothing there.
 
-Calling both methods keeps the last one. `paginate()` counts the total without the lock and locks only the rows of the page. Other aggregates such as `count()` and `sum()` keep the lock: MySQL locks the rows they read, while PostgreSQL rejects a lock combined with an aggregate, `GROUP BY` or `DISTINCT`.
+Calling both methods keeps the last one. `paginate()` counts the total without the lock and locks only the rows of the page. `browse()` also locks the one extra row it reads. Other aggregates such as `count()` and `sum()` keep the lock: MySQL locks the rows they read, while PostgreSQL rejects a lock combined with an aggregate, `GROUP BY` or `DISTINCT`.
 
 <a name="entity-join"></a>
 
@@ -1303,17 +1492,48 @@ db()->bucket('post')
 
 This returns one row per post, with the post's columns and the name of its author. Posts without a matching user are left out.
 
-### Specifying Join Type
-By default, Doppar performs an `INNER JOIN`. You can specify the type of join you want by passing the join type as an argument:
+### Left, Right and Cross Joins
+By default, `join()` performs an `INNER JOIN`, which leaves out rows without a match. The other common types have their own method.
+
+| Method | Rows it returns |
+| --- | --- |
+| `join()` | Rows that match in both tables |
+| `leftJoin()` | Every row of the query, with the joined columns empty when nothing matches |
+| `rightJoin()` | Every row of the joined table, with the query's columns empty when nothing matches |
+| `crossJoin()` | Every combination of the rows of both tables |
+
+This example gets all users, even if they do not have posts:
 ```php
 db()->bucket('users')
-    ->join('posts', 'users.id', '=', 'posts.user_id', 'left')
+    ->leftJoin('posts', 'users.id', '=', 'posts.user_id')
     ->get();
 ```
 
-Here, a `LEFT JOIN` is used to include all users, even if they do not have associated posts.
+`crossJoin()` only takes the table, since it has no condition. For any other type, pass it to `join()` as the last argument: `inner`, `left`, `right`, `cross`, `full`, `left outer`, `right outer` or `full outer`. MySQL has no full join.
 
-The table may be schema-qualified or aliased (`posts as p`). Both columns must be column names, the operator one of `=`, `<`, `>`, `<=`, `>=`, `<>` or `!=`, and the join type one of `inner`, `left`, `right`, `cross`, `full`, `left outer`, `right outer` or `full outer`. Anything else throws an `InvalidArgumentException`.
+The table may be schema-qualified or aliased (`posts as p`). Both columns must be column names, and the operator one of `=`, `<`, `>`, `<=`, `>=`, `<>` or `!=`. When you leave out the operator, the columns are compared with `=`. Anything else throws an `InvalidArgumentException`.
+
+### Joins With Several Conditions
+Pass a closure instead of the columns when a join needs more than one condition. It works with `join()`, `leftJoin()` and `rightJoin()`.
+
+This example gets every user with their published posts. Users without a published post are kept, which a `where()` on the query itself would leave out:
+```php
+db()->bucket('users')
+    ->leftJoin('posts', function ($join) {
+        $join->on('users.id', '=', 'posts.user_id')
+            ->where('posts.status', 'published');
+    })
+    ->get();
+```
+
+`on()` compares two columns, and `where()` compares a column with a value, which is bound safely. The closure can use these methods:
+
+| Method | Condition |
+| --- | --- |
+| `on()`, `orOn()` | Compare two columns, or group conditions when you pass a closure |
+| `where()`, `orWhere()` | Compare a column with a value |
+| `whereIn()`, `whereNotIn()` | The column holds one of the values, or none of them |
+| `whereNull()`, `whereNotNull()` | The column is empty, or is not |
 
 ### Performing Multiple Joins
 You can join multiple tables in a single query. The example below joins the users, posts, and comments tables:
