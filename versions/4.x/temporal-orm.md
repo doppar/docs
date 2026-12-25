@@ -241,7 +241,7 @@ $contracts = Contract::at('2024-06-01')
     ->get();
 ```
 
-> Raw conditions (`whereRaw()`) and relationship checks (`present()`, `absent()`) cannot be evaluated against a snapshot. A time-travel query that contains one throws a `LogicException` instead of returning unfiltered rows.
+> Raw conditions (`whereRaw()`) and relationship checks (`present()`, `absent()`) cannot be evaluated against a snapshot. A time-travel query that contains one throws a `LogicException` instead of returning unfiltered rows. The same goes for `whereColumn()`, `whereExists()` and `whereIn()` with a subquery, and a temporal query cannot be used as a subquery or in a `union()`.
 
 ### Ordering and Limiting
 You can also add orderBy and limit as like the normal entity orm query in the following way
@@ -261,6 +261,17 @@ $contract = Contract::at('2024-01-15')
     ->first();
 ```
 
+### Counting and Aggregates
+`count()`, `exists()`, `sum()`, `avg()`, `min()` and `max()` are calculated from the snapshots, so they describe the past and not the live table:
+
+```php
+$total = Contract::at('2024-06-01')
+    ->where('status', 'active')
+    ->sum('amount');
+```
+
+A time-travel query is read-only. Writes such as `update()` and `delete()` throw a `LogicException`, and so do joins, `groupBy()`, `having()`, `orderByRaw()` and other aggregates.
+
 ### Datetime Formats
 
 `::at()` accepts any of the following formats:
@@ -271,6 +282,8 @@ $contract = Contract::at('2024-01-15')
 | `'2024-01-01 15:00'` | `2024-01-01 15:00:59.999999` (end of minute) |
 | `'2024-01-01 15:00:00'` | `2024-01-01 15:00:00.999999` (end of second) |
 | `'2024-01-01 15:00:00.123456'` | `2024-01-01 15:00:00.123456` (exact) |
+| `'2024-01-01T15:00:00'` | Same as with a space instead of `T` |
+| `'2024-01-01T15:00:00+02:00'` | That exact moment, converted from its offset |
 
 Date-only strings default to end-of-day so that `::at('2024-01-01')` captures everything that happened on that date.
 
@@ -688,6 +701,10 @@ User::withoutHook()->create([
 `::at()`, `->rewindTo()`, and `->restoreTo()` automatically exclude records whose last action before the requested datetime was `deleted`. A deleted record will not appear in `::at()->get()`, and `::at()->find($id)` will return `null` for it.
 
 The `->history()` method is the only API that includes `deleted` entries, since it returns the full raw audit trail without filtering.
+
+### Encrypted properties
+
+A snapshot stores the same values as the table. Properties returned by `getEncryptedProperties()` are encrypted when you read them through `::at()` or `->history()`, as they are on a normal query.
 
 ### Soft-deletable models
 

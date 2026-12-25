@@ -10,6 +10,21 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.13.0
+
+_Released December 25, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.13.0)
+
+* Share one base class between the query builder and the entity builder by [@techmahedy](https://github.com/techmahedy) in [#438](https://github.com/doppar/framework/pull/438)
+* Fix query builder, entity builder, ORM and temporal query bugs by [@techmahedy](https://github.com/techmahedy) in [#439](https://github.com/doppar/framework/pull/439)
+* (feat) Add having() and havingRaw() to the query and entity builders by [@techmahedy](https://github.com/techmahedy) in [#440](https://github.com/doppar/framework/pull/440)
+* Add join shortcuts, multi-condition joins, firstOrAbort() and findOrAbort() by [@techmahedy](https://github.com/techmahedy) in [#441](https://github.com/doppar/framework/pull/441)
+* Add embedSum(), embedAvg(), embedMin() and embedMax() by [@techmahedy](https://github.com/techmahedy) in [#442](https://github.com/doppar/framework/pull/442)
+* Add browse() for pagination without a total count by [@techmahedy](https://github.com/techmahedy) in [#443](https://github.com/doppar/framework/pull/443)
+* Add subqueries to whereIn(), whereExists() and whereColumn() by [@techmahedy](https://github.com/techmahedy) in [#444](https://github.com/doppar/framework/pull/444)
+* Add orWhereRaw(), orHaving() and orHavingRaw() by [@techmahedy](https://github.com/techmahedy) in [#445](https://github.com/doppar/framework/pull/445)
+* Accept several columns in groupBy() by [@techmahedy](https://github.com/techmahedy) in [#446](https://github.com/doppar/framework/pull/446)
+* Add union() and unionAll() by [@techmahedy](https://github.com/techmahedy) in [#447](https://github.com/doppar/framework/pull/447)
+
 ## v4.12.0
 
 _Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.12.0)

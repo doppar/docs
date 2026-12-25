@@ -13,7 +13,7 @@ Relationships are defined as methods on your Entity models and can represent com
 
 Doppar also provides flexible tools for efficiently loading and querying related data. With embed(), you can eager load relationships and nested relationships while selecting only the fields you need, applying conditions, and avoiding unnecessary database queries. Relationship existence and absence can also be used as query constraints, allowing you to retrieve records based on whether matching related records exist.
 
-For applications that need relationship statistics, embedCount() provides a convenient way to retrieve counts of related records without loading the complete relationships. These counts can be filtered with conditions and combined with relationship loading, giving you precise control over how related data is retrieved.
+For applications that need relationship statistics, embedCount() provides a convenient way to retrieve counts of related records without loading the complete relationships. These counts can be filtered with conditions and combined with relationship loading, giving you precise control over how related data is retrieved. embedSum(), embedAvg(), embedMin() and embedMax() do the same for the values of a related column.
 
 In the following sections, we’ll explore how to define one-to-one, one-to-many, and many-to-many relationships, work with inverse relationships and pivot data, load nested relationships efficiently, apply relationship existence constraints, and retrieve counts of related records using Doppar Entity ORM.
 
@@ -48,6 +48,20 @@ $post->comments()
 This holds for `get()`, `first()`, `count()` and `exists()`, and for writes through the builder such as `update()` and `delete()`. It applies to `linkOne`, `linkMany`, `bindTo` and `bindToMany` relationships alike, and soft deleted records are still left out unless you ask for them with `withTrashed()` or `onlyTrashed()`.
 
 If the model has no key yet, because it has not been saved, its relationships match nothing.
+
+### Conditions Inside a Relationship Method
+You can add conditions, an order or a limit to the relationship itself. They apply however you use the relationship: when you read it, embed it, count it, or check it with `present()` and `absent()`.
+
+```php
+public function approvedComments()
+{
+    return $this->linkMany(Comment::class, 'post_id', 'id')
+        ->where('approved', true);
+}
+```
+
+### Relationships and Connections
+A related model declared on the same connection as its parent is read from the connection the parent came from. So `User::query('tenant')->embed('posts')` reads both tables from `tenant`. A related model declared on another connection keeps its own.
 
 ## One to One / Link One
 A one-to-one relationship is one of the simplest types of database associations. For instance, a `User` model may be linked to a single `Otp` model. To define this relationship, you can add an otp method to the User model. This method should invoke the `linkOne` method and return its result. The `linkOne` method is provided by the `Phaseolies\Database\Entity\Model` base class, making it easily accessible within your model.
@@ -448,6 +462,13 @@ With eager loading, only 2 queries are executed:
 
 This approach dramatically reduces database load and improves performance, especially for large datasets.
 
+### Loading Relationships Later
+When you already have a model, `load()` embeds relationships into it and returns the same model. It accepts everything `embed()` accepts:
+
+```php
+$post->load(['comments', 'user:id,name']);
+```
+
 ### Nested Eager Loading
 Doppar also supports nested eager loading, allowing you to preload relationships multiple levels deep in a single, efficient workflow.
 
@@ -778,7 +799,7 @@ Explanation
    - Loads only the `id`, `body`, and `created_at` columns from the comments relation.
    - The embedded query:
      - Filters comments where `status = true`
-     - Limits the result to `2` comments
+     - Limits the result to `2` comments for each post
      - Orders them by `created_at` (oldest first)
 
 - `tags` Loads all related tags without additional constraints.
@@ -868,6 +889,20 @@ User::query()
 ```
 
 This returns all users that have at least one `post → comment → reply` where `approved = true`.
+
+### Filtering by the Number of Related Records
+Call `havingRaw()` inside the closure to compare a total of the related records. The records are grouped by their parent, so you do not need `groupBy()`.
+
+This example gets the posts that have more than ten comments:
+```php
+Post::query()
+    ->present('comments', function ($query) {
+        $query->havingRaw('COUNT(*) > ?', [10]);
+    })
+    ->get();
+```
+
+`absent()` takes the same closure and returns the other posts, including those without comments. `embedCount()` counts records and not groups, so it throws a `LogicException` when its closure uses `having()` or `havingRaw()`.
 
 ## Quering Relationship Missing
 The `absent()` method is used to fetch records where a particular relationship does not exist. This is useful when you want to retrieve records that are missing related data.
@@ -1006,3 +1041,57 @@ Post::embedCount('comments.reply', function ($query) {
 })->get();
 ```
 Each Post record will include a count of only those reply records where `status = false`, under each related comments
+
+## Relationship Sum, Average, Min and Max
+Besides counting related records, you can load the sum, average, lowest or highest value of one of their columns. The related records themselves are not loaded, and each method runs one extra query for the whole result instead of one per record.
+
+This example loads the total views of each user's posts:
+```php
+$users = User::embedSum('posts', 'views')->get();
+```
+
+The value is added to each model as `{relation}_{function}_{column}`:
+```php
+$user->posts_sum_views;
+```
+
+The four methods take the same arguments:
+
+| Method | Attribute | Without related records |
+| --- | --- | --- |
+| `embedSum('posts', 'views')` | `posts_sum_views` | `0.0` |
+| `embedAvg('posts', 'views')` | `posts_avg_views` | `null` |
+| `embedMin('posts', 'views')` | `posts_min_views` | `null` |
+| `embedMax('posts', 'views')` | `posts_max_views` | `null` |
+
+Numbers are returned as floats. `embedMin()` and `embedMax()` also work on text and date columns, and return those values as they are.
+
+### Conditional Aggregates
+Pass a closure as the last argument to include only certain related records. This example adds up the views of published posts:
+```php
+User::query()
+    ->embedSum('posts', 'views', function ($query) {
+        $query->where('published', true);
+    })
+    ->get();
+```
+
+To give each relation its own condition, pass an array with the relation as the key and the closure as the value, as with `embedCount()`.
+
+### Aggregates of Several Relations
+Pass an array of relations when they share the column. This example loads the last update of both the posts and the comments of each user:
+```php
+User::query()
+    ->embedMax(['posts', 'comments'], 'updated_at')
+    ->get();
+```
+
+For another column, call the method again. The methods can also be combined with each other, and with `embed()` and `embedCount()`.
+
+### Nested Aggregates
+Use dot notation to aggregate a relation of a related model. The value is added to the models of the relation before the last one:
+```php
+Post::embedSum('comments.reply', 'votes')->get();
+```
+
+Each comment of a post now has a `reply_sum_votes` attribute.

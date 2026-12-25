@@ -295,6 +295,8 @@ return UserPresenter::bundle(User::oldest('id')->paginate(6));
 
 Here, The returned bundle contains both serialized `data` and pagination `meta` (current page, total items, per page, URLs, etc.).
 
+A bundle of `User::oldest('id')->browse(6)` works the same way. Its `meta` has `has_more` instead of the total and the last page, because `browse()` does not count the rows.
+
 You don’t need to manually extract the data or metadata; `PresenterBundle` handles it automatically.
 
 > This approach keeps your API responses consistent and optimized, even when dealing with large paginated collections.

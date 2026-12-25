@@ -25,6 +25,7 @@ meta:
   - [Upgrading to 4.11: Error Handling Moved to Faultline](#upgrading-to-411-error-handling-moved-to-faultline)
   - [Upgrading Within 4.11: Uploads, Validation and Cookies](#upgrading-within-411-uploads-validation-and-cookies)
   - [Upgrading to 4.12: Foyer and Package Discovery](#upgrading-to-412-foyer-and-package-discovery)
+  - [Upgrading to 4.13: Query Builders](#upgrading-to-413-query-builders)
   - [Upgrading to Queue 4.3: Monitoring Tables](#upgrading-to-queue-43-monitoring-tables)
 
 ## Upgrade Guide
@@ -606,6 +607,86 @@ Doppar now loads the launchers of installed packages [without listing them](/ver
 To clean up, update your Doppar packages first, because older releases do not name their launcher yet. Then remove their launchers from the `launchers` array. `php pool package:discover` shows which packages were found.
 
 If you installed a package but left its launcher out on purpose, add the package to `extra.doppar.dont-discover` in your `composer.json`.
+
+## Upgrading to 4.13: Query Builders
+
+`DB::bucket()` and the entity builder now share one base class, so a query behaves the same in both. Most applications need no changes.
+
+### Reading a query no longer changes it
+
+`first()` used to leave `LIMIT 1` on the query. On `DB::bucket()`, `count()` and `paginate()` also replaced its columns, order or limit. The query now stays as you wrote it. If you call `first()` and then `get()` on the same query, add `limit(1)` yourself when you want only one row.
+
+### `orWhere()` with `null` matches empty values
+
+On `DB::bucket()`, `orWhere('deleted_at', null)` compared the column with `= NULL`, which never matches. It now checks `IS NULL`, as `where()` already did, so such a query can return more rows than before.
+
+### Aggregates ignore order, limit and offset
+
+`sum()`, `avg()`, `min()`, `max()` and `groupConcat()` now ignore the order, limit and offset of a query without `groupBy()`. An offset used to give `0`, and an order failed on PostgreSQL. `groupConcat()` returns the joined text, and `min()` and `max()` return text and dates as they are instead of a number.
+
+### `upsert()` keeps `created_at` and other columns
+
+A model's `upsert()` used to overwrite `created_at` on existing rows. It now changes only `updated_at`, unless your records contain `created_at`. When the records contain only the unique columns, existing rows are left alone. Before, this reset their other columns on PostgreSQL and failed on MySQL and SQLite.
+
+### `update()` and `delete()` respect order, limit, offset and joins
+
+`update()`, `delete()`, `increment()` and `decrement()` used to ignore these clauses and could change every matching row. They now change only the rows the query would return. Check any write that carries a leftover `limit()` or `join()`.
+
+### Relationship conditions apply everywhere
+
+Conditions, order and limits written inside a relationship method used to be lost in some cases when the relation was embedded, counted or checked with `present()` and `absent()`. They now always apply. A `limit()` in an embedded relation counts per parent, so `limit(2)` gives every post its own two comments.
+
+### Embedded counts are no longer changes of the model
+
+A value loaded with `embedCount()` was listed in `getDirtyAttributes()`, and disappeared from the model after `save()`. It is no longer a change, and stays on the model. Temporal snapshots now store only the columns of the table.
+
+### `embedCount()` uses its callback for a list of relations
+
+`embedCount(['posts', 'comments'], $callback)` used to ignore the callback and count every record. The callback now applies to each relation in the list that has none of its own.
+
+### Relationship checks inside a self-relation
+
+When a model is related to itself, a check nested in the callback looked at the outer record. For example, `present('staff', fn($query) => $query->present('posts'))` returned users who had staff and posts themselves. It now returns users whose staff have posts.
+
+### `groupBy()` uses every column you pass
+
+`groupBy('user_id', 'status')` used to ignore every column after the first, without an error. It now groups by all of them, so such a query can return more rows. Remove the extra columns to keep the old result.
+
+### Related models follow the connection of their parent
+
+When a related model is declared on the same connection as its parent, it is now read from the connection the parent was read from. Before, `User::query('tenant')` loaded its relations from the default database.
+
+### `upsert()` with ignored errors updates existing rows
+
+With `ignoreErrors` set to `true`, SQLite and PostgreSQL skipped existing rows, while MySQL updated them. All three now update the columns you list.
+
+### `stdDev()` and `variance()` are the same on every database
+
+PostgreSQL returned the sample deviation and variance. It now returns the population values, as MySQL and SQLite do, so results on PostgreSQL are slightly smaller.
+
+### `whereJson()` matches the same rows on every database
+
+On PostgreSQL and SQLite, `whereJson()` compared text. It now checks whether the value is contained at the path, as MySQL does, so `'5'` no longer matches the number `5`.
+
+### `isset()` works on model attributes
+
+`isset($user->name)` and `empty($user->name)` used to treat every attribute as missing. Check code that relied on this, such as a hook with `if (isset($this->price))`, because its body now runs.
+
+### Saving a row read without its key throws
+
+A model read with a `select()` that leaves out the primary key was inserted again by `save()`. It now throws a `LogicException`. Add the key to the `select()`.
+
+### Temporal queries are read-only
+
+Aggregates such as `Contract::at($date)->count()` read the live table, and `delete()` or `update()` changed it. Aggregates now read the snapshots, and writes throw a `LogicException`. Joins, `groupBy()` and `orderByRaw()` also throw instead of being ignored.
+
+### Values that cannot be stored as JSON throw
+
+Array, object and collection casts and temporal snapshots saved an empty value when the data was not valid UTF-8. They now throw a `JsonException`.
+
+### `InteractsWithBuilderAggregateFucntion` was removed
+
+This affects you only if you used the trait in your own class. Use `InteractsWithAggregateFucntion`, or extend `Phaseolies\Database\Entity\Query\BaseBuilder`.
 
 ## Upgrading to Queue 4.3: Monitoring Tables
 
