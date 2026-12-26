@@ -350,8 +350,10 @@ Order::query()
     ->selectRaw('MAX(price) as highest_price')
     ->first();
 ```
+
 This returns an object with aggregated values such as total sales, average quantity, and the highest price.
-> ⚠️ Security Tip: When using raw expressions, especially with user input, always bind parameters or sanitize values to protect against SQL injection.
+
+> 💡 When using raw expressions, especially with user input, always bind parameters or sanitize values to protect against SQL injection.
 
 ### Using Bindings with selectRaw()
 Scenario:
@@ -2870,7 +2872,7 @@ While an unbuffered cursor is open, the connection cannot run any other query. D
 
 - *Best for:* Read-only exports and reports over very large result sets.
 
-> ⚠️ Avoid using cursor() if your processing logic requires sorting, seeking, or buffering large sets of rows.
+> 💡 Avoid using cursor() if your processing logic requires sorting, seeking, or buffering large sets of rows.
 
 ### stream() – Lazy Generator
 The `stream()` method offers a clean, generator-based approach to iterating over large datasets in a memory-efficient way. It loads records in pages like `chunk()` (same ordering and `limit()` / `offset()` rules), but yields one record at a time, so you can use it with `foreach`.
@@ -2929,22 +2931,6 @@ User::query()
 - Records are fetched in pages of 500.
 - They are accumulated until the batch holds 1000 records, then the processor is called.
 - A final, smaller batch with the remaining records is flushed at the end.
-
-### Removed: fchunk(), fcursor(), fstream()
-The Fiber-based `fchunk()`, `fcursor()` and `fstream()` methods have been removed.
-
-PHP Fibers are cooperative and everything runs on one thread and one PDO connection, so these methods never processed anything in parallel, and the Fiber buffering gave no backpressure (a page is always fully loaded before it is processed). They also had data-loss bugs: `fstream()` dropped the first record of every chunk and yielded `null` after each chunk, and `fcursor()` skipped the first `$bufferSize` records. Replace them as follows:
-
-| Removed | Use instead |
-| --- | --- |
-| `fchunk($size, $processor, $concurrency)` | `chunk($size, $processor)` |
-| `fstream($size, $transform, $bufferSize)` | `stream($size, $transform)` |
-| `fcursor($processor, $bufferSize)` | `cursor($processor)` |
-
-#### Other behavior changes
-- `chunk()`, `stream()`, `batch()` now throw `InvalidArgumentException` when the chunk size is below 1.
-- `cursor()` no longer forces garbage collection after every row, which was a large per-row cost. PHP's own collector handles cycles.
-- Database errors from `cursor()` keep the original `PDOException` as the exception's previous exception.
 
 ## Handling Multiple Database Connection
 Doppar allows you to manage multiple database connections seamlessly. This is especially useful when working with different databases for various modules (e.g., separating reporting, user data, or third-party integrations).

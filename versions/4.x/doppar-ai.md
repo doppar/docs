@@ -1135,7 +1135,7 @@ $result = Pipeline::execute(
 ## Rate Limiting for Agents
 To prevent excessive usage and control costs when using cloud-based LLMs, implement rate limiting for AI requests. This ensures that a user or system cannot exceed a defined number of requests per time window.
 ```php
-$key = 'ai-agent:' . auth()->id();
+$key = 'ai-agent-' . auth()->id();
 
 if (throttle()->tooManyAttempts($key, 10)) {
     $seconds = throttle()->availableIn($key);

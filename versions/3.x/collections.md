@@ -520,9 +520,7 @@ $groupedBySalary = $collection->mapAsGroup(
 );
 ```
 
-> Note on `mapAsGroup()` vs `groupBy()`
-
-The `mapAsGroup()` method is the underlying implementation for `groupBy()`. This means that any use of `mapAsGroup()` can be replaced with `groupBy()`, which is the preferred, developer-friendly method to group collection items.
+> **Note:** The `mapAsGroup()` method is the underlying implementation for `groupBy()`. This means that any use of `mapAsGroup()` can be replaced with `groupBy()`, which is the preferred, developer-friendly method to group collection items.
 
 Using `mapAsGroup()`
 ```php
@@ -905,4 +903,6 @@ echo $collection->withMemoryUsage();
 ```
 
 ##### Output:
-> Memory usage: 1.5 MB, Peak: 2 MB
+```text
+Memory usage: 1.5 MB, Peak: 2 MB
+```

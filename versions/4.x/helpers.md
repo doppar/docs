@@ -14,18 +14,23 @@ While many of these functions are used internally by the framework itself, they 
 From accessing configuration values to generating routes and handling authentication, Doppar's helpers make your development workflow faster and cleaner.
 
 ## Core Helpers
-[`db()`](#db), [`throttle()`](#throttle), [`env()`](#env), [`app()`](#app), [`resolve()`](#resolve), [`ddd()`](#ddd), [`is_auth()`](#is-auth), [`config()`](#config), [`cookie()`](#cookie), [`csrf_token()`](#csrf-token), [`bcrypt()`](#bcrypt), [`old()`](#old), [`fake()`](#fake), [`route()`](#route), [`session()`](#session), [`url()`](#url), [`request()`](#request), [`response()`](#response), [`view()`](#view), [`redirect()`](#redirect), [`back()`](#back), [`tap()`](#tap), [`with()`](#with), [`blank()`](#blank), [`filled()`](#filled), [`rescue()`](#rescue), [`retry()`](#retry), [`benchmark()`](#benchmark), [`signal()`](#signal), [`execution()`](#execution)
+[`db()`](#db), [`throttle()`](#throttle), [`env()`](#env), [`app_debug()`](#appdebug), [`app()`](#app), [`defer()`](#defer), [`resolve()`](#resolve), [`ddd()`](#ddd), [`auth()`](#auth), [`is_auth()`](#isauth), [`config()`](#config), [`cache()`](#cache), [`cookie()`](#cookie), [`csrf_token()`](#csrftoken), [`bcrypt()`](#bcrypt), [`encrypt()`](#encrypt), [`decrypt()`](#decrypt), [`trans()`](#trans), [`__()`](#trans), [`lang()`](#lang), [`now()`](#now), [`paginator()`](#paginator), [`old()`](#old), [`fake()`](#fake), [`route()`](#route), [`session()`](#session), [`url()`](#url), [`request()`](#request), [`response()`](#response), [`view()`](#view), [`redirect()`](#redirect), [`back()`](#back), [`tap()`](#tap), [`with()`](#with), [`blank()`](#blank), [`filled()`](#filled), [`rescue()`](#rescue), [`retry()`](#retry), [`benchmark()`](#benchmark), [`signal()`](#signal), [`execution()`](#execution)
+
 ## Path Helpers
 
-[`base_path()`](#base-path), [`base_url()`](#base-url), [`storage_path()`](#storage-path), [`public_path()`](#public-path), [`template_path()`](#template-path), [`config_path()`](#config-path), [`schema_path()`](#database-path)
+[`base_path()`](#basepath), [`base_url()`](#baseurl), [`storage_path()`](#storagepath), [`public_path()`](#publicpath), [`template_path()`](#templatepath), [`client_path()`](#clientpath), [`lang_path()`](#langpath), [`config_path()`](#configpath), [`schema_path()`](#schemapath)
+
+## URL Helpers
+
+[`current_url()`](#currenturl), [`current_domain()`](#currentdomain), [`is_subdomain()`](#issubdomain), [`extract_subdomain()`](#extractsubdomain)
 
 ## Utility Helpers
 
-[`enqueue()`](#enqueue), [`abort()`](#abort), [`abort_if()`](#abort-if), [`delete_folder_recursively()`](#delete-folder-recursively), [`uuid()`](#uuid)
+[`enqueue()`](#enqueue), [`vite()`](#vite), [`vite_asset()`](#viteasset), [`abort()`](#abort), [`abort_if()`](#abortif), [`delete_folder_recursively()`](#deletefolderrecursively), [`uuid()`](#uuid), [`class_basename()`](#classbasename)
 
 ## Logging Helpers
 
-[`info()`](#info), [`warning()`](#warning), [`error()`](#error), [`alert()`](#alert), [`notice()`](#notice), [`emergency()`](#emergency), [`critical()`](#critical), [`debug()`](#debug)
+[`info()`](#log-helpers), [`warning()`](#log-helpers), [`error()`](#log-helpers), [`alert()`](#log-helpers), [`notice()`](#log-helpers), [`emergency()`](#log-helpers), [`critical()`](#log-helpers), [`debug()`](#log-helpers)
 
 ## Collection Helper
 
@@ -33,7 +38,7 @@ From accessing configuration values to generating routes and handling authentica
 
 ## String Helpers
 
-[`mask()`](#mask), [`truncate()`](#truncate), [`snake()`](#snake), [`camel()`](#camel), [`random()`](#random), [`isPalindrome()`](#ispalindrome), [`countWord()`](#countword), [`title()`](#title), [`slug()`](#slug), [`contains()`](#contains), [`limitWords()`](#limitwords), [`removeWhiteSpace()`](#removewhitespace), [`startsWith()`](#startswith), [`endsWith()`](#endswith), [`studly()`](#studly), [`reverse()`](#reverse), [`extractNumbers()`](#extractnumbers), [`longestCommonSubstring()`](#longestcommonsubstring), [`leetSpeak()`](#leetspeak), [`extractEmails()`](#extractemails), [`highlightKeyword()`](#highlightkeyword) [`after()`](#after) [`before()`](#before) [`between()`](#between) [`isJson()`](#isjson)
+[`mask()`](#mask), [`truncate()`](#truncate), [`snake()`](#snake), [`camel()`](#camel), [`random()`](#random), [`isPalindrome()`](#ispalindrome), [`countWord()`](#countword), [`title()`](#title), [`slug()`](#slug), [`contains()`](#contains), [`limitWords()`](#limitwords), [`startsWith()`](#startswith), [`endsWith()`](#endswith), [`studly()`](#studly), [`reverse()`](#reverse), [`substr()`](#substr), [`len()`](#len), [`is()`](#is), [`toUpper()`](#toupper), [`suffixAppend()`](#suffixappend), [`removeSuffix()`](#removesuffix), [`urlHarmonize()`](#urlharmonize), [`after()`](#after), [`before()`](#before), [`between()`](#between), [`isJson()`](#isjson)
 
 ### db()
 The `db()` function in Doppar provides access to the database instance configured for your application. It allows you to interact with your database collections, buckets, or tables using a simple and fluent API.
@@ -48,7 +53,7 @@ The `throttle()` helper provides a simple interface to your `RateLimiter` servic
 use Doppar\AI\Agent;
 use Doppar\AI\AgentFactory\Agent\OpenAI;
 
-$key = 'ai-agent:' . auth()->id();
+$key = 'ai-agent-' . auth()->id();
 
 if (throttle()->tooManyAttempts($key, 10)) {
     $seconds = throttle()->availableIn($key);
@@ -75,6 +80,14 @@ $databaseHost = env('DB_HOST', 'localhost');
 ```
 In this example, `DB_HOST` is fetched from the environment file, and if it's not set, 'localhost' is returned as the default.
 
+### app_debug()
+The `app_debug()` function tells whether debugging is on. It reads `APP_DEBUG` and always returns a real `bool`. Use it instead of `env('APP_DEBUG')`, because a server environment variable arrives as a string, and the string `"false"` counts as true in PHP.
+```php
+if (app_debug()) {
+    $payload['trace'] = $exception->getTraceAsString();
+}
+```
+
 ### app()
 The `app()` function provides access to the service container instance in thouht it return the Application instance of Doppar. It can be used to resolve dependencies, retrieve bound services, or access the container itself.
 
@@ -93,6 +106,14 @@ You can Resolve a service with parameters as well
 $service = app(MyService::class, ['param1' => 'value']);
 ```
 This retrieves `MyService` while passing custom parameters. This function simplifies dependency injection, making it easier to manage and access services within the application.
+
+### defer()
+The `defer()` function registers a callback that runs when the current request, console command or queue job ends. Callbacks run in reverse order, so the last one registered runs first. See [Defer](/versions/4.x/defer).
+```php
+$path = storage_path('export.csv');
+
+defer(fn() => @unlink($path));
+```
 
 ### signal()
 The `signal()` function gives access to the signal bus. With no argument it returns the bus, and with a signal object it emits that signal. Signals that carry `#[DeliverOnSettle]` wait for the open database transaction to commit. See [Signals](/versions/4.x/signals).
@@ -261,7 +282,7 @@ This retrieves the value stored in the session under the key 'user_id'.
 $userId = session('user_id');
 
 // Set session value for 'user_id'
-session('user_id', 123);
+session(['user_id' => 123]);
 
 // Retrieve session value with a default fallback
 $username = session('user_name', 'Guest');
@@ -316,6 +337,44 @@ The `bcrypt()` function is a helper designed to hash a plain text password using
 ```php
 $hashedPassword = bcrypt('myPlainTextPassword');
 ```
+### encrypt()
+The `encrypt()` function encrypts a value with your application key. Use it for data you need to read again later. For passwords, use `bcrypt()`. See [Encryption](/versions/4.x/encryption).
+```php
+$encrypted = encrypt('Hello World');
+```
+
+### decrypt()
+The `decrypt()` function reads a value that was encrypted with `encrypt()`. It returns `false` when the value was changed or was encrypted with another key.
+```php
+$message = decrypt($encrypted);
+```
+
+### trans()
+The `trans()` function returns a translated line for the current locale. The first part of the key is the language file and the rest is the key inside it. The second argument replaces the placeholders, and the third selects another locale. `__()` is a shorter name for the same function. See [Localization](/versions/4.x/localization).
+```php
+$message = trans('messages.welcome', ['version' => '4.13']);
+```
+
+### lang()
+The `lang()` function returns the translator itself. Use it when you need more than one line of text, such as the current locale.
+```php
+$locale = lang()->getLocale();
+```
+
+### now()
+The `now()` function returns the current date and time as a Carbon instance. You can pass a timezone. See [Datetime](/versions/4.x/datetime).
+```php
+$expiresAt = now()->addDays(7);
+
+$dhakaTime = now('Asia/Dhaka');
+```
+
+### paginator()
+The `paginator()` function builds the page links for the result of `paginate()` or `browse()`. Use it in a template. See [Pagination](/versions/4.x/entity-orm#pagination).
+```html
+[[! paginator($posts)->links() !]]
+```
+
 ### old()
 The `old()` function is a helper used to retrieve the old input value for a given key from the session. This is particularly useful in scenarios like form validation, where you want to repopulate form fields with the user's previously entered data after a validation failure.
 ```php
@@ -369,7 +428,23 @@ You can retrieve the value like this:
 ```php
 $timezone = config('app.timezone', 'America/New_York'); // 'UTC'
 ```
-If the key doesn’t exist, and you provide a default value:
+If the key doesn’t exist, the default value is returned.
+
+### cache()
+The `cache()` function gives access to the cache. With no argument it returns the cache store, with a key it reads that item, and with an array it stores the items for the given number of seconds. See [Caching](/versions/4.x/caching).
+```php
+cache(['username' => 'Alice'], 60);
+
+$username = cache('username', 'Guest');
+```
+
+### auth()
+The `auth()` function gives access to authentication. With no argument it works with the default actor, and with a name it works with that actor. See [Authentication](/versions/4.x/authentication).
+```php
+$user = auth()->user();
+
+$admin = auth('admin')->user();
+```
 
 ### is_auth()
 The `is_auth()` function is a helper used to check if a user is authenticated (i.e., logged in). It allows you to easily determine whether the current user has been authenticated through the application's authentication system.
@@ -540,7 +615,21 @@ The `template_path()` function is a helper that retrieves the application's temp
 $templatePath = template_path();
 
 // Get the full resources path with a specific subdirectory or file
-$fullPath = template_path('views/layouts/app.Odo.php');
+$fullPath = template_path('views/layouts/app.odo.php');
+```
+
+### client_path()
+The `client_path()` function returns the path of `templates/client`, the directory that holds your frontend source files.
+```php
+$entry = client_path('js/app.js');
+// /var/www/html/doppar/templates/client/js/app.js
+```
+
+### lang_path()
+The `lang_path()` function returns the path of `templates/lang`, the directory that holds your language files.
+```php
+$messages = lang_path('en/messages.php');
+// /var/www/html/doppar/templates/lang/en/messages.php
 ```
 
 ### config_path()
@@ -562,6 +651,35 @@ $schemaPath = schema_path();
 // Get the full database path with a specific subdirectory or file
 $fullPath = schema_path('migrations/');
 ```
+### current_url()
+The `current_url()` function returns the full URL of the current request, with its query string.
+```php
+$url = current_url();
+// https://acme.example.com/dashboard?page=2
+```
+
+### current_domain()
+The `current_domain()` function returns the host of the current request, without the scheme or path. A port is kept when it is not the standard one.
+```php
+$domain = current_domain();
+// acme.example.com
+```
+
+### is_subdomain()
+The `is_subdomain()` function checks whether the current request came to a subdomain of the given domain.
+```php
+if (is_subdomain('example.com')) {
+    return redirect('/dashboard');
+}
+```
+
+### extract_subdomain()
+The `extract_subdomain()` function returns the subdomain of the current request, or `null` when there is none. It is useful for finding the tenant in a multi-tenant application.
+```php
+$tenant = extract_subdomain('example.com');
+// acme
+```
+
 ### enqueue()
 The `enqueue()` function is a helper designed to generate the URL for assets (such as CSS, JavaScript, images, etc.) located in the public directory of the application. This function allows you to generate a full URL for assets, either with or without a secure (HTTPS) scheme, depending on the provided parameters.
 ```php
@@ -574,6 +692,18 @@ $secureAssetUrl = enqueue('assets/js/app.js', true);
 Generating a Secure (HTTPS) URL for a JavaScript File: If you want to load a JavaScript file over HTTPS:
 ```php
 $jsUrl = enqueue('assets/js/app.js', true);
+```
+
+### vite()
+The `vite()` function returns the script and style tags for one or more Vite entry files. It uses the development server while that is running, and the built files otherwise. In a template, the `#vite` directive does the same.
+```html
+[[! vite(['templates/client/js/app.js']) !]]
+```
+
+### vite_asset()
+The `vite_asset()` function returns the URL of a single file that Vite handles, such as an image. It throws a `RuntimeException` when the file is not part of the build.
+```html
+<img src="[[ vite_asset('templates/client/images/logo.png') ]]" alt="Logo">
 ```
 
 ### abort()
@@ -677,6 +807,13 @@ $uuid = uuid();
 // "f47ac10b-58cc-4372-a567-0e02b2c3d479"
 ```
 
+### class_basename()
+The `class_basename()` function returns the name of a class without its namespace. It accepts a class name or an object.
+```php
+$name = class_basename(App\Models\User::class);
+// User
+```
+
 ## String Helper function
 Doppar provides a collection of global string helper functions in PHP. While many of these functions are integral to the framework’s internal operations, they are also available for use in your own projects whenever they prove usefull. All the string function, you can access it via global `str()` function or you can use `Phaseolies\Support\Facades\Str` facades
 
@@ -700,17 +837,17 @@ $maskedPhone = Str::mask('123-456-7890', 3, 4, '#');
 Masking Credit Card Numbers: To display only the last 4 digits of a credit card number for security reasons, you can use the mask() function:
 ```php
 $maskedCard = str()->mask('1234 5678 9876 5432', 4, 4);
-// Output: 1234 ******** 5432
+// Output: 1234***********5432
 ```
 Masking Phone Numbers: For masking a phone number except for the first 3 and last 4 digits:
 ```php
 $maskedPhone = str()->mask('123-456-7890', 3, 4, '#');
-// Output: 123-###-7890
+// Output: 123#####7890
 ```
 Masking Email Addresses: To hide part of an email address except for the first and last characters:
 ```php
 $maskedEmail = str()->mask('john.doe@example.com', 1, 1);
-// Output: j********e.com
+// Output: j******************m
 ```
 
 ### truncate()
@@ -718,7 +855,7 @@ The `truncate()` function is a helper designed to truncate a string to a specifi
 ```php
 $shortDescription = str()->truncate('This is a long description that should be shortened for previews.', 30, '... Read More');
 $shortDescription = Str::truncate('This is a long description that should be shortened for previews.', 30, '... Read More');
-// Output: "This is a long description... Read More"
+// Output: "This is a long description tha... Read More"
 ```
 ### snake()
 The `snake()` function is a helper designed to convert a camelCase string into a `snake_case` string. This is useful when you need to transform variable names, keys, or identifiers from camelCase (often used in programming) into `snake_case` (commonly used in database column names or URL routing).
@@ -740,10 +877,10 @@ $camelString = str()->camel('snake_case_string');
 ### random()
 The `random()` function is a helper designed to generate a random alphanumeric string of a specified length. This is useful when you need to generate secure random tokens, passwords, or unique identifiers.
 
-Generate a random alphanumeric string of default length 16
+Generate a random alphanumeric string of default length 10
 ```php
 $randomString = str()->random();
-// Output: 'a1B2c3D4e5F6g7H8'
+// Output: 'a1B2c3D4e5'
 ```
 
 Generate a random alphanumeric string of a custom length (e.g., 8)
@@ -815,17 +952,7 @@ $truncatedString = str()->limitWords("This is a test string", 3);
 // Returns "This is a..."
 
 $truncatedString = str()->limitWords("Hello there, how are you?", 2, '...more');
-// Returns "Hello there...more"
-```
-
-### removeWhiteSpace()
-The `removeWhiteSpace()` function is a helper designed to remove all whitespace characters (spaces, tabs, newlines, etc.) from a given string. This is useful when you need to clean up strings for processing or formatting purposes
-```php
-$cleanedString = str()->removeWhiteSpace("Hello   World");
-// Returns "HelloWorld"
-
-$cleanedString = str()->removeWhiteSpace("Hello \tWorld\n");
-// Returns "HelloWorld"
+// Returns "Hello there,...more"
 ```
 
 ### startsWith()
@@ -885,13 +1012,12 @@ $result = str()->before($text, ", world!");
 If the search term is not found, the original string is returned. If $search is an empty string, the full `$subject` is returned unchanged.
 
 ### between()
-The `between()` function extracts the substring between two specified values — the first occurrence of `$from` and `$to`.
+The `between()` function extracts the substring between two specified values — the first occurrence of `$from` and the last occurrence of `$to` after it.
 ```php
 $text = "Welcome [John] to Doppar!";
 $result = str()->between($text, "[", "]");
 // Returns: "John"
 ```
-It internally uses the `after()` and `before()` functions to isolate the content between the two markers.
 
 ### isJson()
 The `isJson()` function checks whether a given string is a valid JSON structure. It returns true if the string can be successfully parsed as JSON, and false otherwise.
@@ -906,64 +1032,51 @@ $result = str()->isJson($invalidString);
 ```
 
 
-### extractNumbers()
-The `extractNumbers()` function is a helper designed to extract all numeric digits from a given string. It removes any non-numeric characters, leaving only the digits.
+### substr()
+The `substr()` function returns part of a string. It counts characters and not bytes, so it is safe for any language.
 ```php
-$numbers = str()->extractNumbers("Hello 123, World 456!");
-// Returns "123456"
-
-$numbers = str()->extractNumbers("Price: $123.45, Discount: 10%");
-// Returns "1234510"
+$part = str()->substr('Hello World', 0, 5);
+// Returns "Hello"
 ```
 
-### longestCommonSubstring()
-The `longestCommonSubstring()` function is a helper designed to find the longest common substring shared between two given strings. A common substring is a contiguous sequence of characters that appears in both strings.
+### len()
+The `len()` function returns the number of characters in a string.
 ```php
-$commonSubstring = str()->longestCommonSubstring("hello world", "yellow world");
-// Returns "llo world"
-
-$commonSubstring = str()->longestCommonSubstring("abcdef", "xyz");
-// Returns ""
-
-$commonSubstring = str()->longestCommonSubstring("banana", "bandana");
-// Returns "bana"
+$length = str()->len('Doppar');
+// Returns 6
 ```
 
-### leetSpeak()
-The `leetSpeak()` function is a helper designed to convert a given string into leetspeak (1337), a playful encoding style where certain letters are replaced with similar-looking numbers or symbols.
+### is()
+The `is()` function checks whether a string matches a pattern. In the pattern, `*` stands for any text.
 ```php
-$leetString = str()->leetSpeak("leet speak");
-// Possible output: "l33t sp34k"
-
-$leetString = str()->leetSpeak("programming is fun");
-// Possible output: "pr0gr4mm1ng 15 fun"
+$matches = str()->is('admin/*', 'admin/users');
+// Returns true
 ```
 
-Common Leetspeak Replacements:
-```
-A -> 4   B -> 8   C -> (   E -> 3   G -> 6   H -> #
-I -> 1   L -> 1   O -> 0   S -> 5   T -> 7   Z -> 2
-```
-This function is great for fun text transformations, gaming usernames, or encoding messages in a way that is still somewhat readable.
-
-### extractEmails()
-The `extractEmails()` function is a helper designed to extract all email addresses from a given string. It scans the string for valid email formats and returns them as an array.
+### toUpper()
+The `toUpper()` function changes a string to uppercase.
 ```php
-$emails = str()->extractEmails("Contact us at support@example.com or sales@example.org");
-// Returns: ["support@example.com", "sales@example.org"]
+$upper = str()->toUpper('doppar');
+// Returns "DOPPAR"
 ```
 
-### highlightKeyword()
-The `highlightKeyword()` function is a helper designed to highlight all occurrences of a specified keyword in a given string using HTML tags. This is useful for emphasizing search results, user input matches, or key terms in displayed content.
+### suffixAppend()
+The `suffixAppend()` function adds a suffix and makes the first letter uppercase. A string that already ends with the suffix is returned unchanged.
 ```php
-$text = "Doppar is awesome. Learn Doppar now!";
-$highlighted = str()->highlightKeyword($text, "Doppar"); 
-// Returns: "<strong>Doppar</strong> is awesome. Learn <strong>Doppar</strong> now!"
+$class = str()->suffixAppend('user', 'Controller');
+// Returns "UserController"
+```
 
-$highlighted = str()->highlightKeyword(
-    $text,
-    "Doppar",
-    "span class='highlight'"
-);
-// Returns: "<span class='highlight'>Doppar</span> is awesome. Learn <span class='highlight'>Doppar</span> now!"
+### removeSuffix()
+The `removeSuffix()` function removes a suffix from the end of a string. A string that does not end with it is returned unchanged.
+```php
+$name = str()->removeSuffix('UserController', 'Controller');
+// Returns "User"
+```
+
+### urlHarmonize()
+The `urlHarmonize()` function changes every backslash in a path to a forward slash.
+```php
+$url = str()->urlHarmonize('images\\logo.png');
+// Returns "images/logo.png"
 ```

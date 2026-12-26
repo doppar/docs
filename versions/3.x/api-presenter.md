@@ -231,7 +231,7 @@ You can also instantiate your presenter directly using the `make()` method on th
 ```php
 UserPresenter::make(User::find(1));
 ```
-> ⚠️ Keep in mind: when you use this approach, you cannot chain methods like `except()`, `only()`, etc.
+> 💡 Keep in mind: when you use this approach, you cannot chain methods like `except()`, `only()`, etc.
 
 ## Presenter Bundle
 Presenter bundle wraps a collection of resources, applying a Presenter to each and optionally handling pagination. The bundle in Doppar is designed to wrap a collection of models and apply a presenter to each item. This allows you to transform collections of data consistently, with support for pagination, selective fields, lazy serialization, and preserving keys.

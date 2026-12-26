@@ -13,7 +13,7 @@ Code that acquires a temporary resource such as a cache lock, a file handle, a t
 Doppar's `defer()` method lets you register the cleanup **right next to the line that acquires the resource**. The callback is held until the current execution finishes, then runs whether the execution succeeded or threw an exception.
 
 ```php
-$lock = cache()->locked('report:' . $reportId, seconds: 30);
+$lock = cache()->locked('report-' . $reportId, seconds: 30);
 
 if (! $lock->get()) {
     throw new \RuntimeException('The report is already being generated.');
@@ -143,7 +143,7 @@ Callbacks registered in `handle()` run when the job finishes, after success or a
 ```php
 public function handle(): void
 {
-    $lock = cache()->locked('invoice:' . $this->invoiceId, seconds: 60);
+    $lock = cache()->locked('invoice-' . $this->invoiceId, seconds: 60);
 
     if (! $lock->get()) {
         throw new \RuntimeException('Invoice is already being sent.');
@@ -169,7 +169,7 @@ For any other repeated or long-running unit of work, wrap it in `runInDeferScope
 
 ```php
 $result = app()->runInDeferScope(function () use ($message) {
-    $lock = cache()->locked('message:' . $message->id, seconds: 60);
+    $lock = cache()->locked('message-' . $message->id, seconds: 60);
 
     if (! $lock->get()) {
         return null;
@@ -245,7 +245,7 @@ Treat `defer()` as the way to release resources on every **normal** way out of a
 
 ```php
 // The lock expires on its own if the job is killed before release() runs.
-$lock = cache()->locked('invoice:' . $this->invoiceId, seconds: 60);
+$lock = cache()->locked('invoice-' . $this->invoiceId, seconds: 60);
 ```
 
 Pick a lock lifetime longer than the job's `timeout`, so the lock is not released early while the job is still running, and short enough to recover quickly after a kill. Temporary files and similar resources should be safe to leave behind or to clean up on the next run.
@@ -352,7 +352,7 @@ if (app()->hasDeferScope()) {
 Doppar cache stores expose atomic locks through `locked()`. Acquire the lock with `get()` (or `block()` to wait for it) and release it with `release()`. Deferring the release guarantees the lock is freed even if the work throws.
 
 ```php
-$lock = cache()->locked('report:' . $reportId, seconds: 30);
+$lock = cache()->locked('report-' . $reportId, seconds: 30);
 
 if (! $lock->get()) {
     throw new \RuntimeException('The report is already being generated.');
@@ -368,7 +368,7 @@ $report = $this->generateReport($reportId);
 To wait for a busy lock instead of failing:
 
 ```php
-$lock = cache()->locked('report:' . $reportId, seconds: 30);
+$lock = cache()->locked('report-' . $reportId, seconds: 30);
 
 if (! $lock->block(5)) {
     throw new \RuntimeException('Timed out waiting for the report lock.');

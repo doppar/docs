@@ -6,11 +6,11 @@ meta:
     content: Entity Relationships
 ---
 
-  - [One to One / Link One](#one-to-one-link-one)
-  - [One To One Inverse / Bind To](#one-to-one-inverse-bind-to)
-  - [One to Many / Link Many](#one-to-many-link-many)
+  - [One to One / Link One](#one-to-one--link-one)
+  - [One To One Inverse / Bind To](#one-to-one-inverse--bind-to)
+  - [One to Many / Link Many](#one-to-many--link-many)
   - [Eager Loading, Lazy Loading](#eager-loading-lazy-loading)
-  - [Many To Many / bindToMany ](#many-to-many-bind-to-many)
+  - [Many To Many / bindToMany ](#many-to-many--bind-to-many)
   - [Nested Relationship](#nested-relationship)
   - [Quering Relationship Existence](#quering-relationship-existence)
   - [Quering Relationship Missing](#quering-relationship-missing)
@@ -25,10 +25,10 @@ With Entity, managing related data is intuitive: you can retrieve, filter, and m
 
 Let’s explore the types of relationships supported by Doppar, their advantages, and how they streamline working with complex relational data compared to traditional methods.
 
-  - [One to One / Link One](#one-to-one-link-one)
-  - [One To One Inverse / Bind To](#one-to-one-inverse-bind-to)
-  - [One to Many / Link Many](#one-to-many-link-many)
-  - [Many To Many / bindToMany ](#many-to-many-bind-to-many)
+  - [One to One / Link One](#one-to-one--link-one)
+  - [One To One Inverse / Bind To](#one-to-one-inverse--bind-to)
+  - [One to Many / Link Many](#one-to-many--link-many)
+  - [Many To Many / bindToMany ](#many-to-many--bind-to-many)
 
 ## Defining Relationships
 Entity relationships are defined as methods on your Entity model classes. Since relationships also serve as powerful query builders, defining relationships as methods provides powerful method chaining and querying capabilities. For example, we may chain additional query constraints on this posts relationship:

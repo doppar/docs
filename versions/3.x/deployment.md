@@ -29,7 +29,7 @@ PHP >= 8.3
 - Tokenizer PHP Extension
 - XML PHP Extension
 
-> ⚠️ Your server must be configured to meet all of the above requirements for Doppar to run properly.
+> 💡 Your server must be configured to meet all of the above requirements for Doppar to run properly.
 
 ## Server Configuration
 ### Nginx

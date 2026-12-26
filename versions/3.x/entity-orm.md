@@ -6,7 +6,7 @@ meta:
     content: Entity ORM
 ---
 
-  - [Getting Started](#getting-started)
+  - [Entity ORM](#entity-orm)
   - [Query Using ORM](#query-using-orm)
   - [Query Binding](#query-binding)
   - [Insertion and Update](#insertion-and-update)
@@ -324,7 +324,7 @@ Order::query()
     ->first();
 ```
 This returns an object with aggregated values such as total sales, average quantity, and the highest price.
-> ⚠️ Security Tip: When using raw expressions, especially with user input, always bind parameters or sanitize values to protect against SQL injection.
+> 💡 Security Tip: When using raw expressions, especially with user input, always bind parameters or sanitize values to protect against SQL injection.
 
 ### Using Bindings with selectRaw()
 Scenario:
@@ -2489,7 +2489,7 @@ Parameters
 - **processor:** Callback to process each chunk of records.
 - **concurrency:** Number of fibers (chunks) to process in parallel.
 
-> ⚠️ Note: Fiber-based concurrency is cooperative, not true multithreading. It still runs on a single PHP thread, but enables interleaving tasks efficiently.
+> 💡 Note: Fiber-based concurrency is cooperative, not true multithreading. It still runs on a single PHP thread, but enables interleaving tasks efficiently.
 
 Example with concurrently processing active users
 ```php
@@ -2534,7 +2534,7 @@ The operation is memory-stable regardless of dataset size.
 
 - *Best for:* Iterating huge datasets with low memory usage.
 
-> ⚠️ Avoid using cursor() if your processing logic requires sorting, seeking, or buffering large sets of rows.
+> 💡 Avoid using cursor() if your processing logic requires sorting, seeking, or buffering large sets of rows.
 
 You can also handle progress in cursor like this way
 ```php

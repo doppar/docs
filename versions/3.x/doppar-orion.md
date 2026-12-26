@@ -61,9 +61,10 @@ use Doppar\Orion\Support\Facades\Process;
 $result = Process::ping('rm -rf /; echo "hacked"')->execute();
 ```
 
-> [!CAUTION]
-> InvalidArgumentException <br>
-> Potential command injection detected: rm -rf /; echo "hacked"
+```text
+InvalidArgumentException
+Potential command injection detected: rm -rf /; echo "hacked"
+```
 
 ## Handling Process Output
 In some cases, you may wish to interact with the output of a process in real time—such as streaming logs to the browser or logging incremental output to a file. You can accomplish this by using the withOutputHandler method before executing the process.
@@ -99,7 +100,7 @@ return $result;
 ```
 By default, Doppar captures both stdout and stderr. However, when using `pingSilently`, no output will be stored in memory or returned—reducing overhead for high-volume or long-running processes.
 
-> ⚠️ Since output is not retained, calls to getOutput() or getError() on the result will return
+> 💡 Since output is not retained, calls to getOutput() or getError() on the result will return
 `LogicException
 Output has been disabled..`
 
@@ -172,7 +173,7 @@ while ($process->isRunning()) {
 #### How It Works
 `getLatestOutput()` returns any new standard output since the last call. `getLatestError()` returns any new error output. The loop keeps polling while the process runs, allowing your app to react to output incrementally.
 
-> ⚠️ Remember to add a short delay (like sleep(1)) to avoid excessive CPU usage during the polling loop.
+> 💡 Remember to add a short delay (like sleep(1)) to avoid excessive CPU usage during the polling loop.
 
 This pattern is perfect for tailing logs, streaming command progress, or interactive command execution.
 

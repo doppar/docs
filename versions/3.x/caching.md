@@ -173,6 +173,12 @@ present:
 Cache::forget('username');
 ```
 
+### Key Names
+
+A cache key can be any non-empty string without these characters: `{ } ( ) / \ @ :`. Use a dash, dot or underscore to separate its parts, such as `user-42`. The same rule applies to lock names and rate limiter keys.
+
+> **Note:** An IPv6 address contains colons. Hash it with `sha1()` before using it in a key, as the [`Rate Limiting`](#rate-limiting) examples do.
+
 ## Working with Multiple Items
 
 When you need to read or write several keys in one logical operation,
@@ -369,7 +375,7 @@ Create a lock when a block of code must run in only one request, worker,
 or process at a time.
 
 ```php
-$lock = Cache::locked('reports:daily', 30);
+$lock = Cache::locked('reports-daily', 30);
 
 if ($lock->get()) {
     try {
@@ -388,7 +394,7 @@ Use `block()` when you are willing to wait for a lock instead of failing
 immediately.
 
 ```php
-$lock = Cache::locked('reports:daily', 30);
+$lock = Cache::locked('reports-daily', 30);
 
 if ($lock->block(5)) {
     try {
@@ -405,13 +411,13 @@ Restore a lock when you need to pass lock ownership between different
 parts of your application or across process boundaries.
 
 ```php
-$lock = Cache::locked('reports:daily', 30);
+$lock = Cache::locked('reports-daily', 30);
 
 if ($lock->get()) {
     $owner = $lock->getOwner();
 }
 
-$restored = Cache::restoreLock('reports:daily', $owner);
+$restored = Cache::restoreLock('reports-daily', $owner);
 
 if ($restored->isOwnedByCurrentProcess()) {
     $restored->release();
@@ -458,7 +464,7 @@ Use `attempt()` when you want to increment a limiter and immediately
 inspect the remaining capacity in the current window.
 
 ```php
-$limit = throttle()->attempt('login:' . request()->ip(), 5, 60);
+$limit = throttle()->attempt('login-' . sha1(request()->ip()), 5, 60);
 
 if ($limit->remaining === 0) {
     // No attempts left
@@ -479,7 +485,7 @@ Use `hit()` when you only need to increment the counter and retrieve the
 current attempt count.
 
 ```php
-$attempts = throttle()->hit('password-reset:' . request()->ip(), 300);
+$attempts = throttle()->hit('password-reset-' . sha1(request()->ip()), 300);
 ```
 
 ### Inspect and Reset Limiter State
@@ -488,14 +494,14 @@ Use these methods to inspect the current limiter state or clear it when
 your application needs to reset the window manually.
 
 ```php
-if (throttle()->tooManyAttempts('api:' . request()->ip(), 100)) {
-    $retryAfter = throttle()->availableIn('api:' . request()->ip());
+if (throttle()->tooManyAttempts('api-' . sha1(request()->ip()), 100)) {
+    $retryAfter = throttle()->availableIn('api-' . sha1(request()->ip()));
 }
 
-$attempts = throttle()->attempts('api:' . request()->ip());
+$attempts = throttle()->attempts('api-' . sha1(request()->ip()));
 
-throttle()->resetAttempts('api:' . request()->ip());
-throttle()->clear('api:' . request()->ip()); // removes counter and timer
+throttle()->resetAttempts('api-' . sha1(request()->ip()));
+throttle()->clear('api-' . sha1(request()->ip())); // removes counter and timer
 ```
 
 ### Built-in Middleware

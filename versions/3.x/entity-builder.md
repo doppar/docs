@@ -224,7 +224,7 @@ db()->bucket('order')
     ->first();
 ```
 This returns an object with aggregated values such as total sales, average quantity, and the highest price.
-> ⚠️ Security Tip: When using raw expressions, especially with user input, always bind parameters or sanitize values to protect against SQL injection.
+> 💡 Security Tip: When using raw expressions, especially with user input, always bind parameters or sanitize values to protect against SQL injection.
 
 ### Using Bindings with selectRaw()
 Scenario:
@@ -1431,7 +1431,7 @@ You can also get procedure result like this way
 ```php
 DB::query("CALL get_multiple_results");
 
-// ⚠️ Important Note:
+// 💡 Important Note:
 // When calling stored procedures this way,
 // the usual helpers like `resultSet()`, `last()`, or `lastSet()`
 // are NOT available. Instead, you'll get the raw query result.
