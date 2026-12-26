@@ -35,20 +35,20 @@ To get started with Doppar, you’ll need:
 
 If you don’t already have **PHP** and **Composer** installed, you can quickly set them up using the platform-specific instructions below.
 
-macOS
+:::tabs
+== macOS
 ```bash
 /bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
 ```
-
-Linux
+== Linux
 ```bash
 /bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
 ```
-
-Windows (PowerShell)
+== Windows (PowerShell)
 ```powershell
 Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
 ```
+:::
 
 These scripts will install `PHP 8.5` along with Composer in a reliable and clean manner. Always verify installation success by running:
 
@@ -215,7 +215,7 @@ To run migrations:
 ```bash
 php pool migrate
 ```
-> 💡 Doppar migrations are stored in the `schema/migrations` directory You can create a new migration. See details about [migration](migrations)
+> 💡 Doppar migrations are stored in the `schema/migrations` directory You can create a new migration. See details about [migration](/versions/4.x/migrations)
 
 ## IDE Support
 Doppar works seamlessly with any code editor or IDE, so you're free to choose the development environment that best fits your workflow.

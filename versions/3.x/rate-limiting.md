@@ -121,7 +121,7 @@ The global `throttle()` helper lets you check whether a specific action has exce
 
 Example: Limiting password reset attempts per user.
 ```php
-$key = 'password-reset:' . auth()->id();
+$key = 'password-reset-' . auth()->id();
 
 if (throttle()->tooManyAttempts($key, 3)) {
     $seconds = throttle()->availableIn($key);

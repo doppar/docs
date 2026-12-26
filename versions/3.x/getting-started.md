@@ -429,7 +429,7 @@ public function generateSlug(): void
 #[Hook('after_updated')]
 public function invalidateCache(): void
 {
-    Cache::delete("post:{$this->id}");
+    Cache::delete("post-{$this->id}");
 }
 ```
 Available hooks: `before_created`, `after_created`, `before_updated`, `after_updated`, `before_deleted`, `after_deleted`. Everything stays co-located, readable, and maintainable.

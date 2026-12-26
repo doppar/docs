@@ -14,18 +14,18 @@ While many of these functions are used internally by the framework itself, they 
 From accessing configuration values to generating routes and handling authentication, Doppar's helpers make your development workflow faster and cleaner.
 
 ## Core Helpers
-[db()](#db), [throttle()](#throttle), [env()](#env), [app()](#app), [resolve()](#resolve), [ddd()](#ddd), [is_auth()](#is-auth), [config()](#config), [cookie()](#cookie), [csrf_token()](#csrf-token), [bcrypt()](#bcrypt), [old()](#old), [fake()](#fake), [route()](#route), [session()](#session), [url()](#url), [request()](#request), [response()](#response), [view()](#view), [redirect()](#redirect), [back()](#back), [tap()](#tap)
+[db()](#db), [throttle()](#throttle), [env()](#env), [app()](#app), [resolve()](#resolve), [ddd()](#ddd), [is_auth()](#isauth), [config()](#config), [cookie()](#cookie), [csrf_token()](#csrftoken), [bcrypt()](#bcrypt), [old()](#old), [fake()](#fake), [route()](#route), [session()](#session), [url()](#url), [request()](#request), [response()](#response), [view()](#view), [redirect()](#redirect), [back()](#back), [tap()](#tap)
 ## Path Helpers
 
-[base_path()](#base-path), [base_url()](#base-url), [storage_path()](#storage-path), [public_path()](#public-path), [resource_path()](#resource-path), [config_path()](#config-path), [database_path()](#database-path)
+[base_path()](#basepath), [base_url()](#baseurl), [storage_path()](#storagepath), [public_path()](#publicpath), [resource_path()](#resourcepath), [config_path()](#configpath), [database_path()](#databasepath)
 
 ## Utility Helpers
 
-[enqueue()](#enqueue), [abort()](#abort), [abort_if()](#abort-if), [delete_folder_recursively()](#delete-folder-recursively), [uuid()](#uuid)
+[enqueue()](#enqueue), [abort()](#abort), [abort_if()](#abortif), [delete_folder_recursively()](#deletefolderrecursively), [uuid()](#uuid)
 
 ## Logging Helpers
 
-[info()](#info), [warning()](#warning), [error()](#error), [alert()](#alert), [notice()](#notice), [emergency()](#emergency), [critical()](#critical), [debug()](#debug)
+[info()](#log-helpers), [warning()](#log-helpers), [error()](#log-helpers), [alert()](#log-helpers), [notice()](#log-helpers), [emergency()](#log-helpers), [critical()](#log-helpers), [debug()](#log-helpers)
 
 ## Collection Helper
 
@@ -33,7 +33,7 @@ From accessing configuration values to generating routes and handling authentica
 
 ## String Helpers
 
-[mask()](#mask), [truncate()](#truncate), [snake()](#snake), [camel()](#camel), [random()](#random), [isPalindrome()](#ispalindrome), [countWord()](#countword), [title()](#title), [slug()](#slug), [contains()](#contains), [limitWords()](#limitwords), [removeWhiteSpace()](#removewhitespace), [startsWith()](#startswith), [endsWith()](#endswith), [studly()](#studly), [reverse()](#reverse), [extractNumbers()](#extractnumbers), [longestCommonSubstring()](#longestcommonsubstring), [leetSpeak()](#leetspeak), [extractEmails()](#extractemails), [highlightKeyword()](#highlightkeyword) [after](#after) [before](#before) [between](#between) [isJson()](#isjson)
+[mask()](#mask), [truncate()](#truncate), [snake()](#snake), [camel()](#camel), [random()](#random), [isPalindrome()](#ispalindrome), [countWord()](#countword), [title()](#title), [slug()](#slug), [contains()](#contains), [limitWords()](#limitwords), [removeWhiteSpace()](#removewhitespace), [startsWith()](#startswith), [endsWith()](#endswith), [studly()](#studly), [reverse()](#reverse), [extractNumbers()](#extractnumbers), [longestCommonSubstring()](#longestcommonsubstring), [leetSpeak()](#leetspeak), [extractEmails()](#extractemails), [highlightKeyword()](#highlightkeyword), [after()](#after), [before()](#before), [between()](#between), [isJson()](#isjson)
 
 ### db()
 The `db()` function in Doppar provides access to the database instance configured for your application. It allows you to interact with your database collections, buckets, or tables using a simple and fluent API.
@@ -48,7 +48,7 @@ The `throttle()` helper provides a simple interface to your `RateLimiter` servic
 use Doppar\AI\Agent;
 use Doppar\AI\AgentFactory\Agent\OpenAI;
 
-$key = 'ai-agent:' . auth()->id();
+$key = 'ai-agent-' . auth()->id();
 
 if (throttle()->tooManyAttempts($key, 10)) {
     $seconds = throttle()->availableIn($key);

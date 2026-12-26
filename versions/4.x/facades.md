@@ -19,7 +19,7 @@ use Phaseolies\Support\Facades\Hash;
 use Phaseolies\Support\Facades\Cache;
 
 $hashed = Hash::make('my-secret');
-$value  = Cache::get('user:42');
+$value  = Cache::get('user-42');
 ```
 
 There is no magic you need to understand to use facades productively.
@@ -61,7 +61,7 @@ class UserController extends Controller
     #[Route(uri: 'users/{id}', methods: ['GET'])]
     public function show(Request $request, int $id): mixed
     {
-        return Cache::stash("user:{$id}", 300, function () use ($id) {
+        return Cache::stash("user-{$id}", 300, function () use ($id) {
             return User::find($id);
         });
     }

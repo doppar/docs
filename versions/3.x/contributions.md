@@ -61,7 +61,7 @@ Minor enhancements that are fully backward compatible with the current release m
 #### Major Features / Breaking Changes
 New features that involve breaking changes or major refactors should always target the master branch, which tracks development for the upcoming release.
 
-> ⚠️ Submissions to the wrong branch may be closed or requested to be retargeted, so please double-check before opening your pull request.
+> 💡 Submissions to the wrong branch may be closed or requested to be retargeted, so please double-check before opening your pull request.
 
 ## Security Vulnerabilities
 If you discover a security vulnerability within Doppar application, please send an email to Mahedi Hasan at mahedy150101@gmail.com. All security vulnerabilities will be promptly addressed.
