@@ -10,6 +10,18 @@ meta:
 
 Every tagged release of [`doppar/ripple`](https://github.com/doppar/ripple) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.1.1
+
+_Released December 31, 2026_ · [View on GitHub](https://github.com/doppar/ripple/releases/tag/v4.1.1)
+
+* fix: render cache with closures by [@techmahedy](https://github.com/techmahedy) in [#17](https://github.com/doppar/ripple/pull/17)
+
+## v4.1.0
+
+_Released December 30, 2026_ · [View on GitHub](https://github.com/doppar/ripple/releases/tag/v4.1.0)
+
+* Render once per update and bind to array keys by [@techmahedy](https://github.com/techmahedy) in [#16](https://github.com/doppar/ripple/pull/16)
+
 ## v4.0.2
 
 _Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/ripple/releases/tag/v4.0.2)

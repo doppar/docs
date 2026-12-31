@@ -598,6 +598,18 @@ Which modules should be enabled?
 Enabling: api, web
 ```
 
+Pass the numbers of the options as the third argument to choose what an empty answer selects:
+
+```php
+$modules = $this->multipleChoice(
+    'Which modules should be enabled?',
+    ['api', 'admin', 'web', 'docs'],
+    [0, 2]
+);
+```
+
+The default is also used when the command cannot ask, such as in a CI run with `--no-interaction`. Without a default, the command then gets an empty array.
+
 ## Progress Bars
 For long-running operations, a progress bar gives users visual feedback so they know the command is still working. Create one with `createProgressBar()`, advance it inside your loop, and call `finish()` when done.
 ```php

@@ -10,6 +10,12 @@ meta:
 
 Every tagged release of [`doppar/ai`](https://github.com/doppar/ai) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.1.3
+
+_Released December 31, 2026_ · [View on GitHub](https://github.com/doppar/ai/releases/tag/v4.1.3)
+
+* Keep the embedding model loaded between texts by [@techmahedy](https://github.com/techmahedy) in [#49](https://github.com/doppar/ai/pull/49)
+
 ## v4.1.2
 
 _Released December 23, 2026_ · [View on GitHub](https://github.com/doppar/ai/releases/tag/v4.1.2)

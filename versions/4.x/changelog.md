@@ -10,6 +10,13 @@ meta:
 
 Every tagged release of [`doppar/framework`](https://github.com/doppar/framework) in the 4.x line, newest first. Use the package selector above to switch between the framework and first-party packages. For the big picture of what changed between major versions, see the [Release Notes](/versions/4.x/releases).
 
+## v4.13.1
+
+_Released December 31, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.13.1)
+
+* Fix hasTable() aborting PostgreSQL transactions when a table is missing by [@techmahedy](https://github.com/techmahedy) in [#448](https://github.com/doppar/framework/pull/448)
+* Fix multipleChoice() crashing with a default answer by [@techmahedy](https://github.com/techmahedy) in [#449](https://github.com/doppar/framework/pull/449)
+
 ## v4.13.0
 
 _Released December 25, 2026_ · [View on GitHub](https://github.com/doppar/framework/releases/tag/v4.13.0)

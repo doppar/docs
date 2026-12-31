@@ -96,6 +96,26 @@ $results = Product::whereSimilarTo(
 
 > **Note:** `whereSimilarTo()` returns a `Collection` directly, not a query builder. Ranking requires every candidate to be scored before results can be ordered, so unlike most query builder methods, it cannot stay lazily chainable — it is a terminal call, the same way `all()` and `get()` are.
 
+### Getting the Scores
+
+`whereSimilarTo()` returns the models and leaves out how close each one is. When you need the numbers, for example to drop weak matches, ask the active driver for the nearest rows. Pass the model class, the embedded column, the vector of the search phrase, and how many rows you want.
+
+```php
+use Doppar\AI\Enum\TaskEnum;
+use Doppar\AI\Pipeline;
+use Doppar\Embeds\EmbedsManager;
+use Doppar\Embeds\Vector;
+
+$vector = Vector::flatten(Pipeline::execute(
+    task: TaskEnum::EMBEDDING,
+    data: 'a durable waterproof backpack'
+));
+
+$scores = EmbedsManager::driver()->nearest(Product::class, 'description', $vector, 10);
+```
+
+`$scores` is an array with the primary key of each row as the key and its cosine similarity as the value, the closest first. A value near 1 means almost the same meaning, and a value near 0 means that the two texts have nothing in common.
+
 ## Choosing a Model per Property
 
 `#[Embeds]` accepts an optional `model` argument if a property should use a different embedding model than the application default.
