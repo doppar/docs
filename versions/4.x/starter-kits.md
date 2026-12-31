@@ -12,6 +12,9 @@ To give you a head start building your new Doppar application, we are happy to o
 ### Login and Dashboard
 [Doppar Foyer](/versions/4.x/doppar-foyer) adds login, registration, password reset, two-factor authentication and an account dashboard to your application. Its pages are built with Ripple, React, Vue or Svelte, and all of the code is yours to change.
 
+### Admin Panel
+[Doppar Desk](https://desk.doppar.com) gives you an admin panel for the models of your application. You write one class for each model, and get a grid with filters, forms, roles, a dashboard and a history of every change.
+
 ### Base Layout
 This is the base layout file that your pages will extend. It defines the overall HTML document structure including areas for dynamic title, styles, content, and scripts. Notice that styles and scripts use `#slot` — this means any view or partial anywhere in the page can inject assets directly into the correct location in the document without needing to pass them up through the template hierarchy manually.
 
